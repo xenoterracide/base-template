@@ -626,6 +626,35 @@ def test_java_pins_the_source_plugin(generated):
     assert plugin.findtext(f"{ns}version") == "${maven-source-plugin.version}"
 
 
+def test_java_dependency_management_pins_runtime_annotations_to_provided(generated):
+    """Runtime-only annotation and logging jars stay off the runtime classpath."""
+    dst, answers = generated
+    if answers["template_type"] != "java":
+        pytest.skip()
+    ns = "{http://maven.apache.org/POM/4.0.0}"
+    root = ET.parse(dst / "pom.xml").getroot()
+    dependencies = {
+        d.findtext(f"{ns}artifactId"): d
+        for d in root.findall(f"{ns}dependencyManagement/{ns}dependencies/{ns}dependency")
+    }
+    assert set(dependencies) == {
+        "jspecify",
+        "error_prone_annotations",
+        "jsr305",
+        "checker-qual",
+        "logback-classic",
+        "junit-bom",
+        "assertj-core",
+    }
+    properties = {p.tag.removeprefix(ns) for p in root.findall(f"{ns}properties/*")}
+    assert {"jsr305.version", "checker-qual.version", "logback-classic.version"} <= properties
+    for name in ("jsr305", "error_prone_annotations", "checker-qual", "logback-classic"):
+        entry = dependencies[name]
+        assert entry.findtext(f"{ns}scope") == "provided"
+        assert entry.find(f"{ns}version") is not None
+    assert not any(name.startswith("spring-boot") for name in dependencies)
+
+
 def test_java_attaches_the_sources_jar(generated):
     """Every module attaches sources at package without a module POM edit."""
     dst, answers = generated
