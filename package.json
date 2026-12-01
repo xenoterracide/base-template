@@ -1,6 +1,6 @@
 {
   "name": "@xenoterracide/share",
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.24.0",
   "private": true,
   "license": "MIT",
   "devDependencies": {
@@ -11,7 +11,7 @@
     "prettier-plugin-java": "^2.7.5",
     "prettier-plugin-properties": "^0.4.0",
     "prettier-plugin-toml": "^4.0.0",
-    "renovate": "^44.227.2"
+    "renovate": "^45.0.0"
   },
   "scripts": {
     "check": "pnpm lint",
