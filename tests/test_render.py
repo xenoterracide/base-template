@@ -694,13 +694,12 @@ def test_java_enforcer_bans_dependencies_and_versions(generated):
     }
     assert banned.findtext(f"{ns}searchTransitive") == "true"
 
-    includes = [i.text for i in banned.findall(f"{ns}includes/{ns}include")]
-    assert set(includes) == {"com.xenoterracide:*"}
+    assert banned.find(f"{ns}includes") is None
 
     release = execution.find(f"{ns}configuration/{ns}rules/{ns}requireReleaseDeps")
     assert release is not None
-    release_excludes = [e.text for e in release.findall(f"{ns}excludes/{ns}exclude")]
-    assert set(release_excludes) == {"com.xenoterracide"}
+    assert release.findtext(f"{ns}failWhenParentIsSnapshot") == "false"
+    assert release.findall(f"{ns}excludes/{ns}exclude") == []
 
 
 def test_java_attaches_the_sources_jar(generated):
