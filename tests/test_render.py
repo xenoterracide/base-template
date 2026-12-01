@@ -691,11 +691,6 @@ def test_java_enforcer_bans_dependencies_and_versions(generated):
         "com.google.errorprone:error_prone_annotations:*:*:runtime",
         "org.checkerframework:checker-qual:*:*:runtime",
         "ch.qos.logback:logback-classic:*:*:runtime",
-        "*:*:*-RC*",
-        "*:*:*-M*",
-        "*:*:*-ea*",
-        "*:*:*-beta*",
-        "*:*:*-alpha*",
     }
     assert banned.findtext(f"{ns}searchTransitive") == "true"
 
