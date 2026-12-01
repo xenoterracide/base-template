@@ -63,6 +63,18 @@ if [ "$VARIANT" = java ]; then
     fi
   done
   [ "$found" = true ]
+  # the fixtures module publishes a plain jar, not a classifier
+  fixtures=
+  for jar in module/sample-test-fixtures/target/*.jar; do
+    case "$jar" in
+    *-sources.jar | *-javadoc.jar) continue ;;
+    esac
+    fixtures="$jar"
+  done
+  test -n "$fixtures"
+  jar tf "$fixtures" | grep -q 'com/xenoterracide/sample/fixtures/SampleFixture.class'
+  test -f module/sample-test/target/surefire-reports/TEST-com.xenoterracide.sample.test.ConsumerTest.xml
+  test -f module/sample-test/target/surefire-reports/TEST-com.xenoterracide.sample.WhiteboxTest.xml
 elif [ "$VARIANT" = typescript ]; then
   echo "Running eslint..."
   pnpm lint:eslint

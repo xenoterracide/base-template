@@ -19,6 +19,8 @@ SPDX-License-Identifier: CC0-1.0
   <description>{{ project_title }}</description>{% if include_skeleton %}
   <modules>
     <module>module/{{ java_module }}</module>
+    <module>module/{{ java_module }}-test-fixtures</module>
+    <module>module/{{ java_module }}-test</module>
   </modules>{% endif %}
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -37,7 +39,6 @@ SPDX-License-Identifier: CC0-1.0
     <maven-surefire-plugin.version>3.6.0</maven-surefire-plugin.version>
     <maven-failsafe-plugin.version>3.6.0</maven-failsafe-plugin.version>
     <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
-    <build-helper-maven-plugin.version>3.8.0</build-helper-maven-plugin.version>
     <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
     <checkstyle.version>14.4.0</checkstyle.version>
     <spotbugs-maven-plugin.version>4.10.4.1</spotbugs-maven-plugin.version>
@@ -49,7 +50,17 @@ SPDX-License-Identifier: CC0-1.0
     <assertj.version>3.27.7</assertj.version>
   </properties>
   <dependencyManagement>
-    <dependencies>
+    <dependencies>{% if include_skeleton %}
+      <dependency>
+        <groupId>{{ java_group_id }}</groupId>
+        <artifactId>{{ java_module }}</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>{{ java_group_id }}</groupId>
+        <artifactId>{{ java_module }}-test-fixtures</artifactId>
+        <version>${project.version}</version>
+      </dependency>{% endif %}
       <dependency>
         <groupId>org.jspecify</groupId>
         <artifactId>jspecify</artifactId>
@@ -101,19 +112,6 @@ SPDX-License-Identifier: CC0-1.0
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-jar-plugin</artifactId>
           <version>${maven-jar-plugin.version}</version>
-          <executions>
-            <execution>
-              <id>test-fixtures-jar</id>
-              <phase>package</phase>
-              <goals>
-                <goal>jar</goal>
-              </goals>
-              <configuration>
-                <classifier>test-fixtures</classifier>
-                <classesDirectory>${project.build.directory}/test-fixtures-classes</classesDirectory>
-              </configuration>
-            </execution>
-          </executions>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -193,15 +191,7 @@ SPDX-License-Identifier: CC0-1.0
               <include>**/*Test.java</include>
               <include>**/*IT.java</include>
             </includes>
-            <additionalClasspathElements>
-              <additionalClasspathElement>${project.build.directory}/test-fixtures-classes</additionalClasspathElement>
-            </additionalClasspathElements>
           </configuration>
-        </plugin>
-        <plugin>
-          <groupId>org.codehaus.mojo</groupId>
-          <artifactId>build-helper-maven-plugin</artifactId>
-          <version>${build-helper-maven-plugin.version}</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -317,43 +307,20 @@ SPDX-License-Identifier: CC0-1.0
         </executions>
       </plugin>
       <plugin>
-        <groupId>org.codehaus.mojo</groupId>
-        <artifactId>build-helper-maven-plugin</artifactId>
-        <executions>
-          <execution>
-            <id>stage-test-fixtures</id>
-            <phase>generate-test-resources</phase>
-            <goals>
-              <goal>add-test-resource</goal>
-            </goals>
-            <configuration>
-              <resources>
-                <resource>
-                  <directory>${project.build.directory}/test-fixtures-classes</directory>
-                  <excludes>
-                    <exclude>**/module-info.class</exclude>
-                  </excludes>
-                </resource>
-              </resources>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>
-      <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
         <executions>
           <execution>
-            <id>test-fixtures-compile</id>
-            <phase>generate-test-sources</phase>
+            <id>test-whitebox-compile</id>
+            <phase>test-compile</phase>
             <goals>
               <goal>testCompile</goal>
             </goals>
             <configuration>
-              <outputDirectory>${project.build.directory}/test-fixtures-classes</outputDirectory>
-              <generatedTestSourcesDirectory>${project.build.directory}/generated-test-sources/test-fixtures-annotations</generatedTestSourcesDirectory>
+              <outputDirectory>${project.build.directory}/test-whitebox-classes</outputDirectory>
+              <generatedTestSourcesDirectory>${project.build.directory}/generated-test-sources/test-whitebox-annotations</generatedTestSourcesDirectory>
               <compileSourceRoots>
-                <compileSourceRoot>${project.basedir}/src/testFixtures/java</compileSourceRoot>
+                <compileSourceRoot>${project.basedir}/src/test-whitebox/java</compileSourceRoot>
               </compileSourceRoots>
             </configuration>
           </execution>
@@ -383,6 +350,26 @@ SPDX-License-Identifier: CC0-1.0
               <goal>integration-test</goal>
               <goal>verify</goal>
             </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>test-whitebox</id>
+            <phase>test</phase>
+            <goals>
+              <goal>test</goal>
+            </goals>
+            <configuration>
+              <useModulePath>false</useModulePath>
+              <testClassesDirectory>${project.build.directory}/test-whitebox-classes</testClassesDirectory>
+              <includes>
+                <include>**/*Test.java</include>
+              </includes>
+            </configuration>
           </execution>
         </executions>
       </plugin>
@@ -475,15 +462,15 @@ SPDX-License-Identifier: CC0-1.0
             </configuration>
           </execution>
           <execution>
-            <id>checkstyle-testFixtures</id>
+            <id>checkstyle-test-whitebox</id>
             <phase>verify</phase>
             <goals>
               <goal>check</goal>
             </goals>
             <configuration>
-              <configLocation>${maven.multiModuleProjectDirectory}/.config/checkstyle/testFixtures.xml</configLocation>
+              <configLocation>${maven.multiModuleProjectDirectory}/.config/checkstyle/test.xml</configLocation>
               <sourceDirectories>
-                <sourceDirectory>${project.basedir}/src/testFixtures/java</sourceDirectory>
+                <sourceDirectory>${project.basedir}/src/test-whitebox/java</sourceDirectory>
               </sourceDirectories>
             </configuration>
           </execution>

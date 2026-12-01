@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+
+<!--
+SPDX-FileCopyrightText: Copyright © 2026 Caleb Cushing
+
+SPDX-License-Identifier: CC0-1.0
+-->
+<project
+  xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd"
+>
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>{{ java_group_id }}</groupId>
+    <artifactId>{{ project_name }}-parent</artifactId>
+    <version>{{ java_version }}</version>
+    <relativePath>../../pom.xml</relativePath>
+  </parent>
+  <artifactId>{{ java_module }}-test-fixtures</artifactId>
+  <name>{{ project_title }} test fixtures</name>
+  <description>Fixtures for consumers of {{ project_title }}.</description>
+  <properties>
+    <jacoco.skip>true</jacoco.skip>
+    <spotbugs.skip>true</spotbugs.skip>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>{{ java_group_id }}</groupId>
+      <artifactId>{{ java_module }}</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.jspecify</groupId>
+      <artifactId>jspecify</artifactId>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <release>${maven.compiler.release}</release>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

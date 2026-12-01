@@ -22,15 +22,14 @@ Put the wiring in the template. A plain Copier update should then bring
 Every source root with code has a Checkstyle config and an execution that
 reads it. A missing root is a no-op. A root without a config is a defect.
 
-`main` and `test` always exist. `testFixtures` and `testIntegration` are
-wired unconditionally. Rare roots such as `testWhitebox` and `demoServer`
-stay consumer-side; a consumer creates their config and execution on
-demand.
+`main` and `test` always exist. `test-whitebox` and `testIntegration` are
+wired unconditionally. Rare roots such as `demoServer` stay consumer-side; a
+consumer creates their config and execution on demand.
 
 ## Approaches
 
-- **Fixed four roots, always wired.** No new answers. Missing directories
-  are ignored. Matches `semver`. Chosen.
+- **Fixed roots, always wired.** No new answers. Missing directories are
+  ignored. Matches `semver`. Chosen.
 - **Copier booleans.** Two new questions gate the extra executions. Cleaner
   POMs, but `java-commons` must change answers before the update lands.
 - **Maven file-existence profiles.** The POM detects each directory. No new
@@ -40,30 +39,37 @@ demand.
 ## Decisions
 
 - Add `build-helper-maven-plugin.version` pinned to `3.8.0` in the Java
-  parent POM. Bind `add-test-source` for `src/testFixtures/java` and
-  `src/testIntegration/java` at `generate-test-sources`. Error Prone runs
-  during `testCompile`, so it sees a root only after `build-helper` adds
-  it.
-- Add `checkstyle-testFixtures` and `checkstyle-testIntegration` executions
-  at `verify`. Each points at its own `.config/checkstyle/<name>.xml` and
+  parent POM. Bind `add-test-source` for `src/testIntegration/java` at
+  `generate-test-sources`. Error Prone runs during `testCompile`, so it sees
+  a root only after `build-helper` adds it.
+- Add `checkstyle-test-whitebox` and `checkstyle-testIntegration` executions
+  at `verify`. Each points at its Checkstyle config and
   `${project.basedir}/src/<name>/java`.
-- Name all four Checkstyle executions in `lint:maven`.
-- Assert the four executions, both extra source roots, and the lint string
-  in the render tests. Keep the existing layout assertions.
-- Add no Copier questions. Keep the four Checkstyle config files.
+- Name both extra Checkstyle executions in `lint:maven`.
+- Assert the executions, both extra source roots, and the lint string in the
+  render tests. Keep the existing layout assertions.
+- Add no Copier questions.
+
+## Revision, 2026-12-01
+
+`testFixtures` left this design. Fixtures now publish as a module, not a
+source root. See
+`2026-12-01-java-test-fixtures-modules-design.md`. The whitebox root replaced
+it here, spelled `test-whitebox`, and reuses `.config/checkstyle/test.xml`.
+`.config/checkstyle/testFixtures.xml` is gone.
 
 ## Non-goals
 
 - Generating configs for arbitrary source roots. Consumers add those on
   demand.
-- Changing NullAway scope. It runs with main compilation; all added test
-  roots compile with the existing `default-testCompile` arguments.
+- Changing NullAway scope. It runs with main compilation; added test roots
+  compile with the existing `default-testCompile` arguments.
 - Migrating `java-commons` itself. This change only makes its next update
   carry the wiring.
 
 ## Consumer impact
 
-A Copier update brings two new Checkstyle executions, two `build-helper`
-roots, and a longer `lint:maven` script. Consumers with local edits to
-those POM sections may see a merge conflict. Consumers without the extra
+A Copier update brings the new Checkstyle executions, the `build-helper`
+root, and a longer `lint:maven` script. Consumers with local edits to those
+POM sections may see a merge conflict. Consumers without the extra
 directories see no new failures; Checkstyle skips missing roots.

@@ -448,13 +448,20 @@ def test_java_layout(generated):
         ".mvn/jvm.config",
         ".config/checkstyle/main.xml",
         ".config/checkstyle/test.xml",
-        ".config/checkstyle/testFixtures.xml",
         ".config/checkstyle/testIntegration.xml",
         ".config/spotbugs/exclude.xml",
         "module/sample/pom.xml",
         "module/sample/src/main/java/module-info.java",
         "module/sample/src/main/java/com/example/sample/Example.java",
         "module/sample/src/test/java/com/example/sample/blackbox/ExampleTest.java",
+        "module/sample-test-fixtures/pom.xml",
+        "module/sample-test-fixtures/src/main/java/module-info.java",
+        "module/sample-test-fixtures/src/main/java/com/example/sample/fixtures/SampleFixture.java",
+        "module/sample-test-fixtures/src/main/java/com/example/sample/fixtures/package-info.java",
+        "module/sample-test/pom.xml",
+        "module/sample-test/src/test/java/module-info.java",
+        "module/sample-test/src/test/java/com/example/sample/test/ConsumerTest.java",
+        "module/sample-test/src/test-whitebox/java/com/example/sample/WhiteboxTest.java",
         "staged/.github/workflows/test.yml",
     ]:
         assert (dst / rel).exists(), f"missing java file: {rel}"
@@ -480,20 +487,13 @@ def test_java_extra_source_roots_are_wired(generated):
         return {e.findtext(f"{ns}id"): e for e in plugin.findall(f"{ns}executions/{ns}execution")}
 
     build = plugins("build/plugins")
-    helpers = executions(build["build-helper-maven-plugin"])
-    assert set(helpers) == {"stage-test-fixtures"}
-    staged = helpers["stage-test-fixtures"]
-    assert staged.findtext(f"{ns}phase") == "generate-test-resources"
-    assert staged.findtext(f"{ns}goals/{ns}goal") == "add-test-resource"
-    resource = staged.find(f"{ns}configuration/{ns}resources/{ns}resource")
-    assert resource.findtext(f"{ns}directory") == "${project.build.directory}/test-fixtures-classes"
-    assert [e.text for e in resource.findall(f"{ns}excludes/{ns}exclude")] == ["**/module-info.class"]
+    assert "build-helper-maven-plugin" not in build
 
     checkstyles = executions(build["maven-checkstyle-plugin"])
     expected_checkstyles = {
         "checkstyle-main": ("main.xml", "src/main/java"),
         "checkstyle-test": ("test.xml", "src/test/java"),
-        "checkstyle-testFixtures": ("testFixtures.xml", "src/testFixtures/java"),
+        "checkstyle-test-whitebox": ("test.xml", "src/test-whitebox/java"),
         "checkstyle-testIntegration": ("testIntegration.xml", "src/testIntegration/java"),
     }
     assert set(checkstyles) == set(expected_checkstyles)
@@ -528,7 +528,7 @@ def test_java_failsafe_runs_integration_tests(generated):
     assert managed.findtext(f"{ns}testClassesDirectory") == "${project.build.directory}/integration-test-classes"
     assert [i.text for i in managed.findall(f"{ns}includes/{ns}include")] == ["**/*Test.java", "**/*IT.java"]
     classpath = [c.text for c in managed.findall(f"{ns}additionalClasspathElements/{ns}additionalClasspathElement")]
-    assert classpath == ["${project.build.directory}/test-fixtures-classes"]
+    assert classpath == []
 
     failsafe = executions(plugins("build/plugins")["maven-failsafe-plugin"])
     assert set(failsafe) == {"test-integration"}
@@ -560,12 +560,59 @@ def test_java_failsafe_runs_integration_tests(generated):
             main_args = [a.text for a in execution.findall(f"{ns}configuration/{ns}compilerArgs/{ns}arg")]
     assert any("JSpecifyMode=true" in a for a in main_args)
 
-    helpers = executions(plugins("build/plugins")["build-helper-maven-plugin"])
-    assert set(helpers) == {"stage-test-fixtures"}
+
+def test_java_publishes_fixtures_module(generated):
+    """Fixtures publish as their own module, not a classifier jar."""
+    dst, answers = generated
+    if answers["template_type"] != "java":
+        pytest.skip()
+    ns = "{http://maven.apache.org/POM/4.0.0}"
+    root = ET.parse(dst / "pom.xml").getroot()
+    modules = [m.text for m in root.findall(f"{ns}modules/{ns}module")]
+    assert modules == ["module/sample", "module/sample-test-fixtures", "module/sample-test"]
+
+    fixtures = ET.parse(dst / "module/sample-test-fixtures/pom.xml").getroot()
+    assert fixtures.findtext(f"{ns}artifactId") == "sample-test-fixtures"
+    deps = {d.findtext(f"{ns}artifactId"): d for d in fixtures.findall(f"{ns}dependencies/{ns}dependency")}
+    assert deps["sample"].findtext(f"{ns}scope") is None
+    info = (dst / "module/sample-test-fixtures/src/main/java/module-info.java").read_text()
+    assert "module com.example.sample.fixtures" in info
+    assert "requires com.example.sample;" in info
+
+    managed = {
+        d.findtext(f"{ns}artifactId"): d
+        for d in root.findall(f"{ns}dependencyManagement/{ns}dependencies/{ns}dependency")
+    }
+    assert managed["sample"].findtext(f"{ns}version") == "${project.version}"
+    assert managed["sample-test-fixtures"].findtext(f"{ns}version") == "${project.version}"
+
+    jar_plugin = next(
+        p
+        for p in root.findall(f"{ns}build/{ns}pluginManagement/{ns}plugins/{ns}plugin")
+        if p.findtext(f"{ns}artifactId") == "maven-jar-plugin"
+    )
+    assert jar_plugin.findall(f"{ns}executions/{ns}execution") == []
 
 
-def test_java_publishes_test_fixtures(generated):
-    """Fixtures compile once and are attached as a classified jar."""
+def test_java_renders_a_consumer_test_module(generated):
+    """Consumer tests live in a module that depends on main and fixtures."""
+    dst, answers = generated
+    if answers["template_type"] != "java":
+        pytest.skip()
+    ns = "{http://maven.apache.org/POM/4.0.0}"
+    root = ET.parse(dst / "module/sample-test/pom.xml").getroot()
+    assert root.findtext(f"{ns}artifactId") == "sample-test"
+    assert root.findtext(f"{ns}properties/{ns}maven.deploy.skip") == "true"
+    deps = {d.findtext(f"{ns}artifactId"): d for d in root.findall(f"{ns}dependencies/{ns}dependency")}
+    assert deps["sample"].findtext(f"{ns}scope") == "test"
+    assert deps["sample-test-fixtures"].findtext(f"{ns}scope") == "test"
+    info = (dst / "module/sample-test/src/test/java/module-info.java").read_text()
+    assert "module com.example.sample.test" in info
+    assert "requires com.example.sample.fixtures;" in info
+
+
+def test_java_whitebox_suite_runs_on_the_classpath(generated):
+    """Whitebox tests compile to their own output and skip the module path."""
     dst, answers = generated
     if answers["template_type"] != "java":
         pytest.skip()
@@ -580,36 +627,23 @@ def test_java_publishes_test_fixtures(generated):
     def executions(plugin):
         return {e.findtext(f"{ns}id"): e for e in plugin.findall(f"{ns}executions/{ns}execution")}
 
-    jar = executions(plugins("build/pluginManagement/plugins")["maven-jar-plugin"])["test-fixtures-jar"]
-    assert jar.findtext(f"{ns}phase") == "package"
-    assert [g.text for g in jar.findall(f"{ns}goals/{ns}goal")] == ["jar"]
-    assert jar.findtext(f"{ns}configuration/{ns}classifier") == "test-fixtures"
-    assert jar.findtext(f"{ns}configuration/{ns}classesDirectory") == (
-        "${project.build.directory}/test-fixtures-classes"
+    compiler = executions(plugins("build/plugins")["maven-compiler-plugin"])["test-whitebox-compile"]
+    assert compiler.findtext(f"{ns}phase") == "test-compile"
+    assert compiler.findtext(f"{ns}goals/{ns}goal") == "testCompile"
+    assert compiler.findtext(f"{ns}configuration/{ns}outputDirectory") == (
+        "${project.build.directory}/test-whitebox-classes"
     )
+    roots = compiler.findall(f"{ns}configuration/{ns}compileSourceRoots/{ns}compileSourceRoot")
+    assert [r.text for r in roots] == ["${project.basedir}/src/test-whitebox/java"]
 
-    fixture = executions(plugins("build/plugins")["maven-compiler-plugin"])["test-fixtures-compile"]
-    assert fixture.findtext(f"{ns}phase") == "generate-test-sources"
-    assert fixture.findtext(f"{ns}goals/{ns}goal") == "testCompile"
-    assert fixture.findtext(f"{ns}configuration/{ns}outputDirectory") == (
-        "${project.build.directory}/test-fixtures-classes"
+    surefire = executions(plugins("build/plugins")["maven-surefire-plugin"])["test-whitebox"]
+    assert surefire.findtext(f"{ns}phase") == "test"
+    assert surefire.findtext(f"{ns}configuration/{ns}useModulePath") == "false"
+    assert surefire.findtext(f"{ns}configuration/{ns}testClassesDirectory") == (
+        "${project.build.directory}/test-whitebox-classes"
     )
-    assert fixture.findtext(f"{ns}configuration/{ns}generatedTestSourcesDirectory") == (
-        "${project.build.directory}/generated-test-sources/test-fixtures-annotations"
-    )
-    roots = fixture.findall(f"{ns}configuration/{ns}compileSourceRoots/{ns}compileSourceRoot")
-    assert [r.text for r in roots] == ["${project.basedir}/src/testFixtures/java"]
-
-    compiler_plugin = plugins("build/pluginManagement/plugins")["maven-compiler-plugin"]
-    args = [a.text for a in compiler_plugin.findall(f"{ns}configuration/{ns}compilerArgs/{ns}arg")]
-    assert any("NullAway:OFF" in a for a in args)
-    main = next(
-        e
-        for e in compiler_plugin.findall(f"{ns}executions/{ns}execution")
-        if e.findtext(f"{ns}id") == "default-compile"
-    )
-    main_args = [a.text for a in main.findall(f"{ns}configuration/{ns}compilerArgs/{ns}arg")]
-    assert any("JSpecifyMode=true" in a for a in main_args)
+    includes = surefire.findall(f"{ns}configuration/{ns}includes/{ns}include")
+    assert [i.text for i in includes] == ["**/*Test.java"]
 
 
 def test_java_pins_the_source_plugin(generated):
@@ -677,6 +711,8 @@ def test_java_dependency_management_pins_runtime_annotations_to_provided(generat
         for d in root.findall(f"{ns}dependencyManagement/{ns}dependencies/{ns}dependency")
     }
     assert set(dependencies) == {
+        "sample",
+        "sample-test-fixtures",
         "jspecify",
         "error_prone_annotations",
         "jsr305",
@@ -685,6 +721,8 @@ def test_java_dependency_management_pins_runtime_annotations_to_provided(generat
         "junit-bom",
         "assertj-core",
     }
+    for module in ("sample", "sample-test-fixtures"):
+        assert dependencies[module].findtext(f"{ns}version") == "${project.version}"
     properties = {p.tag.removeprefix(ns) for p in root.findall(f"{ns}properties/*")}
     assert {"jsr305.version", "checker-qual.version", "logback-classic.version"} <= properties
     for name in ("jsr305", "error_prone_annotations", "checker-qual", "logback-classic"):
@@ -1475,12 +1513,12 @@ def test_lint_is_the_pre_push_set(generated):
         assert lint == "pnpm lint:prettier && pnpm lint:shellcheck && pnpm lint:maven && pnpm lint:reuse"
         assert scripts["check"] == "pnpm lint"
         assert scripts["verify"] == "pnpm lint && ./mvnw -q verify"
-        # package attaches the fixture jar; skipTests keeps lint fast
+        # package compiles every module; skipTests keeps lint fast
         assert scripts["lint:maven"] == (
             "./mvnw -B -q --no-transfer-progress package -DskipTests"
             " checkstyle:check@checkstyle-main"
             " checkstyle:check@checkstyle-test"
-            " checkstyle:check@checkstyle-testFixtures"
+            " checkstyle:check@checkstyle-test-whitebox"
             " checkstyle:check@checkstyle-testIntegration"
             " spotbugs:check@spotbugs-check"
         )

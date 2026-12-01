@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright © 2026 Caleb Cushing
+//
+// SPDX-License-Identifier: PolyForm-Small-Business-1.0.0 OR PolyForm-Noncommercial-1.0.0
+
+package {{ java_package }}.test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import {{ java_package }}.fixtures.SampleFixture;
+import org.junit.jupiter.api.Test;
+
+class ConsumerTest {
+
+  @Test
+  void fixture() {
+    assertThat(SampleFixture.example().value()).isEqualTo("example");
+  }
+}

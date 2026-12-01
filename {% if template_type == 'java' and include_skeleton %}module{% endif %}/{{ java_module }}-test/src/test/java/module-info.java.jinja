@@ -1,0 +1,11 @@
+// SPDX-FileCopyrightText: Copyright © 2026 Caleb Cushing
+//
+// SPDX-License-Identifier: PolyForm-Small-Business-1.0.0 OR PolyForm-Noncommercial-1.0.0
+
+module {{ java_package }}.test {
+  requires {{ java_package }};
+  requires {{ java_package }}.fixtures;
+  requires org.junit.jupiter.api;
+  requires org.assertj.core;
+  opens {{ java_package }}.test to org.junit.platform.commons;
+}
