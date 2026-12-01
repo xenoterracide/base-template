@@ -515,7 +515,8 @@ SPDX-License-Identifier: CC0-1.0
             <configuration>
               <failOnWarning>true</failOnWarning>
               <!-- bytecode analysis cannot see the engine's runtime SPI,
-                and the skeleton has no parameterized tests -->
+                and the skeleton has no parameterized test; extend this list
+                with combine.children="append" or the baked seed is lost -->
               <ignoredUnusedDeclaredDependencies>
                 <ignoredUnusedDeclaredDependency>org.junit.jupiter:junit-jupiter-params</ignoredUnusedDeclaredDependency>
                 <ignoredUnusedDeclaredDependency>org.junit.jupiter:junit-jupiter-engine</ignoredUnusedDeclaredDependency>
