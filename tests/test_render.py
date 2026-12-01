@@ -1009,17 +1009,24 @@ def test_adopted_consumers_keep_the_fixture_wiring(tmp_path):
     roots = fixture.findall(f"{ns}configuration/{ns}compileSourceRoots/{ns}compileSourceRoot")
     assert [r.text for r in roots] == ["${project.basedir}/src/testFixtures/java"]
 
+    # the whitebox suite is answer-independent
+    compiler = executions(plugins("build/plugins")["maven-compiler-plugin"])
+    assert "test-whitebox-compile" in compiler
+    surefire = executions(plugins("build/plugins")["maven-surefire-plugin"])
+    assert set(surefire) == {"test-whitebox"}
+
     helpers = executions(plugins("build/plugins")["build-helper-maven-plugin"])
     assert set(helpers) == {"stage-test-fixtures"}
 
     checkstyles = executions(plugins("build/plugins")["maven-checkstyle-plugin"])
     location = checkstyles["checkstyle-testFixtures"].findtext(f"{ns}configuration/{ns}configLocation")
     assert location.endswith("/.config/checkstyle/testFixtures.xml")
+    assert "checkstyle-test-whitebox" in checkstyles
     assert (dst / ".config/checkstyle/testFixtures.xml").exists()
 
     scripts = json.loads((dst / "package.json").read_text())["scripts"]
     assert "checkstyle:check@checkstyle-testFixtures" in scripts["lint:maven"]
-    assert "checkstyle:check@checkstyle-test-whitebox" not in scripts["lint:maven"]
+    assert "checkstyle:check@checkstyle-test-whitebox" in scripts["lint:maven"]
 
 
 def test_renders_carry_no_blank_line_scaffolding(generated):

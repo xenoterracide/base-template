@@ -354,7 +354,7 @@ SPDX-License-Identifier: CC0-1.0
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
-        <executions>{% if include_skeleton %}
+        <executions>
           <execution>
             <id>test-whitebox-compile</id>
             <phase>test-compile</phase>
@@ -368,7 +368,7 @@ SPDX-License-Identifier: CC0-1.0
                 <compileSourceRoot>${project.basedir}/src/test-whitebox/java</compileSourceRoot>
               </compileSourceRoots>
             </configuration>
-          </execution>{% else %}
+          </execution>{% if not include_skeleton %}
           <execution>
             <id>test-fixtures-compile</id>
             <phase>generate-test-sources</phase>
@@ -411,7 +411,7 @@ SPDX-License-Identifier: CC0-1.0
             </goals>
           </execution>
         </executions>
-      </plugin>{% if include_skeleton %}
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
@@ -431,7 +431,7 @@ SPDX-License-Identifier: CC0-1.0
             </configuration>
           </execution>
         </executions>
-      </plugin>{% endif %}
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-source-plugin</artifactId>
@@ -519,7 +519,7 @@ SPDX-License-Identifier: CC0-1.0
                 <sourceDirectory>${project.basedir}/src/test/java</sourceDirectory>
               </sourceDirectories>
             </configuration>
-          </execution>{% if include_skeleton %}
+          </execution>
           <execution>
             <id>checkstyle-test-whitebox</id>
             <phase>verify</phase>
@@ -532,7 +532,7 @@ SPDX-License-Identifier: CC0-1.0
                 <sourceDirectory>${project.basedir}/src/test-whitebox/java</sourceDirectory>
               </sourceDirectories>
             </configuration>
-          </execution>{% else %}
+          </execution>{% if not include_skeleton %}
           <execution>
             <id>checkstyle-testFixtures</id>
             <phase>verify</phase>

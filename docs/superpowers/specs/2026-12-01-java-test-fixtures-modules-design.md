@@ -15,8 +15,8 @@ reach the consumer. Gradle's `java-test-fixtures` publishes a variant with
 its own dependencies. Maven has no equivalent.
 
 Publish fixtures as a separate module. Publish consumer tests as a second
-module. A Copier update then replaces the classifier wiring in every
-consumer.
+module. A Copier update on a skeleton render then replaces the classifier
+wiring.
 
 ## Layout
 
@@ -55,6 +55,8 @@ a version.
   belongs to an aggregate gate, not this module.
 
 ## Whitebox wiring
+
+The whitebox wiring renders for both answers. A missing root is a no-op.
 
 In the parent POM:
 
@@ -98,6 +100,10 @@ an adopted consumer keeps one working layout.
 Migration is manual: move fixtures into a project-owned
 `module/<java_module>-test-fixtures`, then delete the legacy wiring. The
 legacy executions are no-ops once `src/testFixtures/java` is empty.
+
+The whitebox compiler, Surefire, and Checkstyle wiring renders for both
+answers. A `src/test-whitebox/java` directory an adopted consumer adds later
+is compiled, run, and linted without a manual POM edit.
 
 ## Non-goals
 
