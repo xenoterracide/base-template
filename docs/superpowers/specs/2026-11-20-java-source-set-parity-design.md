@@ -57,9 +57,8 @@ source root. See
 `2026-12-01-java-test-fixtures-modules-design.md`. The whitebox root replaced
 it here, spelled `test-whitebox`, and reuses `.config/checkstyle/test.xml`.
 
-The parent POM keeps `build-helper-maven-plugin` only to stage the legacy
-fixtures for `include_skeleton=false` renders. It adds no source root.
-`testIntegration` uses the compiler plugin's `compileSourceRoots`.
+The parent POM carries no `build-helper-maven-plugin`. `testIntegration`
+uses the compiler plugin's `compileSourceRoots`.
 
 ## Non-goals
 

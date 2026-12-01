@@ -988,8 +988,8 @@ def test_skeleton_suppressed(tmp_path):
     assert "packages/" not in vitest, "vitest project rooted at a missing package"
 
 
-def test_adopted_consumers_keep_the_fixture_wiring(tmp_path):
-    """include_skeleton=false keeps the classifier until consumers migrate."""
+def test_adopted_consumers_get_no_fixture_wiring(tmp_path):
+    """include_skeleton=false drops the classifier; whitebox wiring stays."""
     dst = copy_template(tmp_path / "java-x", {**JAVA_ANSWERS, "include_skeleton": False})
     ns = "{http://maven.apache.org/POM/4.0.0}"
     root = ET.parse(dst / "pom.xml").getroot()
@@ -1002,30 +1002,24 @@ def test_adopted_consumers_keep_the_fixture_wiring(tmp_path):
     def executions(plugin):
         return {e.findtext(f"{ns}id"): e for e in plugin.findall(f"{ns}executions/{ns}execution")}
 
-    jar = executions(plugins("build/pluginManagement/plugins")["maven-jar-plugin"])["test-fixtures-jar"]
-    assert jar.findtext(f"{ns}configuration/{ns}classifier") == "test-fixtures"
+    jar = executions(plugins("build/pluginManagement/plugins")["maven-jar-plugin"])
+    assert "test-fixtures-jar" not in jar
 
-    fixture = executions(plugins("build/plugins")["maven-compiler-plugin"])["test-fixtures-compile"]
-    roots = fixture.findall(f"{ns}configuration/{ns}compileSourceRoots/{ns}compileSourceRoot")
-    assert [r.text for r in roots] == ["${project.basedir}/src/testFixtures/java"]
-
-    # the whitebox suite is answer-independent
     compiler = executions(plugins("build/plugins")["maven-compiler-plugin"])
+    assert "test-fixtures-compile" not in compiler
     assert "test-whitebox-compile" in compiler
-    surefire = executions(plugins("build/plugins")["maven-surefire-plugin"])
-    assert set(surefire) == {"test-whitebox"}
 
-    helpers = executions(plugins("build/plugins")["build-helper-maven-plugin"])
-    assert set(helpers) == {"stage-test-fixtures"}
+    build = plugins("build/plugins")
+    assert "build-helper-maven-plugin" not in build
+    assert set(executions(build["maven-surefire-plugin"])) == {"test-whitebox"}
 
-    checkstyles = executions(plugins("build/plugins")["maven-checkstyle-plugin"])
-    location = checkstyles["checkstyle-testFixtures"].findtext(f"{ns}configuration/{ns}configLocation")
-    assert location.endswith("/.config/checkstyle/testFixtures.xml")
+    checkstyles = executions(build["maven-checkstyle-plugin"])
+    assert "checkstyle-testFixtures" not in checkstyles
     assert "checkstyle-test-whitebox" in checkstyles
-    assert (dst / ".config/checkstyle/testFixtures.xml").exists()
+    assert not (dst / ".config/checkstyle/testFixtures.xml").exists()
 
     scripts = json.loads((dst / "package.json").read_text())["scripts"]
-    assert "checkstyle:check@checkstyle-testFixtures" in scripts["lint:maven"]
+    assert "checkstyle:check@checkstyle-testFixtures" not in scripts["lint:maven"]
     assert "checkstyle:check@checkstyle-test-whitebox" in scripts["lint:maven"]
 
 

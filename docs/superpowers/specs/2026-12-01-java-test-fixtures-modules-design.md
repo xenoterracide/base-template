@@ -75,12 +75,12 @@ not bind this template.
 
 ## Removed
 
-For `include_skeleton=true` renders, the template removes:
+The template removes:
 
 - `test-fixtures-jar` execution on `maven-jar-plugin`.
 - `test-fixtures-compile` execution on `maven-compiler-plugin`.
-- `stage-test-fixtures` execution on `build-helper-maven-plugin`, and its
-  version property.
+- `stage-test-fixtures` execution on `build-helper-maven-plugin`, and the
+  plugin with its version property.
 - `checkstyle-testFixtures` execution and
   `.config/checkstyle/testFixtures.xml`.
 - The `test-fixtures-classes` entry in Failsafe's
@@ -90,16 +90,11 @@ For `include_skeleton=true` renders, the template removes:
 
 ## Adopted consumers
 
-`include_skeleton=false` keeps the legacy classifier wiring. Removing it
-would leave an adopted consumer's `src/testFixtures/java` uncompiled on the
-next update. The gate covers the jar, compiler, and build-helper executions,
-the Failsafe classpath entry, `checkstyle-testFixtures`, and the
-`testFixtures.xml` config. The new modules render only with the skeleton, so
-an adopted consumer keeps one working layout.
-
-Migration is manual: move fixtures into a project-owned
-`module/<java_module>-test-fixtures`, then delete the legacy wiring. The
-legacy executions are no-ops once `src/testFixtures/java` is empty.
+The example modules render only with `include_skeleton`. An adopted consumer
+(`include_skeleton=false`) receives neither the new modules nor the old
+classifier wiring. Migration is manual: add a project-owned
+`module/<java_module>-test-fixtures` and `module/<java_module>-test`, move the
+fixtures, and adopt the whitebox root.
 
 The whitebox compiler, Surefire, and Checkstyle wiring renders for both
 answers. A `src/test-whitebox/java` directory an adopted consumer adds later
@@ -108,15 +103,16 @@ is compiled, run, and linted without a manual POM edit.
 ## Non-goals
 
 - An aggregate JaCoCo gate across modules. XTC-26 owns it.
-- Moving a consumer's existing fixtures. `java-commons` and `semver` carry
-  `src/testFixtures/java` and need a manual move after their update.
+- Migrating `java-commons` and `semver` here. Both carry
+  `src/testFixtures/java` and move to project-owned fixture modules in their
+  own repositories.
 
 ## Breaking change
 
-A Copier update on a skeleton render no longer publishes the
-`test-fixtures` classifier. Adopted consumers (`include_skeleton=false`)
-keep it until they migrate. After migration, code that imported fixtures
-from the classifier must depend on `<java_module>-test-fixtures` instead.
+A Copier update no longer publishes the `test-fixtures` classifier. Code
+that imported fixtures from the classifier stops resolving. Consumers must
+add `module/<java_module>-test-fixtures` and depend on
+`<java_module>-test-fixtures`.
 
 ## Verification
 
