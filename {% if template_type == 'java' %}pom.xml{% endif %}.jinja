@@ -514,6 +514,12 @@ SPDX-License-Identifier: CC0-1.0
             </goals>
             <configuration>
               <failOnWarning>true</failOnWarning>
+              <!-- bytecode analysis cannot see the engine's runtime SPI,
+                and the skeleton has no parameterized tests -->
+              <ignoredUnusedDeclaredDependencies>
+                <ignoredUnusedDeclaredDependency>org.junit.jupiter:junit-jupiter-params</ignoredUnusedDeclaredDependency>
+                <ignoredUnusedDeclaredDependency>org.junit.jupiter:junit-jupiter-engine</ignoredUnusedDeclaredDependency>
+              </ignoredUnusedDeclaredDependencies>
             </configuration>
           </execution>
         </executions>

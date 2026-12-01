@@ -656,6 +656,13 @@ def test_java_analyzes_dependencies_at_verify(generated):
     assert execution.findtext(f"{ns}phase") == "verify"
     assert [g.text for g in execution.findall(f"{ns}goals/{ns}goal")] == ["analyze-only"]
     assert execution.findtext(f"{ns}configuration/{ns}failOnWarning") == "true"
+    ignores = [
+        e.text
+        for e in execution.findall(
+            f"{ns}configuration/{ns}ignoredUnusedDeclaredDependencies/{ns}ignoredUnusedDeclaredDependency"
+        )
+    ]
+    assert set(ignores) == {"org.junit.jupiter:junit-jupiter-params", "org.junit.jupiter:junit-jupiter-engine"}
 
 
 def test_java_dependency_management_pins_runtime_annotations_to_provided(generated):
