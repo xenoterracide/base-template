@@ -626,6 +626,45 @@ def test_java_pins_the_source_plugin(generated):
     assert plugin.findtext(f"{ns}version") == "${maven-source-plugin.version}"
 
 
+def test_java_pins_the_dependency_plugin(generated):
+    """Every render resolves the analyze goal through one pinned version."""
+    dst, answers = generated
+    if answers["template_type"] != "java":
+        pytest.skip()
+    ns = "{http://maven.apache.org/POM/4.0.0}"
+    root = ET.parse(dst / "pom.xml").getroot()
+    assert root.findtext(f"{ns}properties/{ns}maven-dependency-plugin.version") == "3.11.0"
+    plugin = root.find(
+        f"{ns}build/{ns}pluginManagement/{ns}plugins/{ns}plugin[{ns}artifactId='maven-dependency-plugin']"
+    )
+    assert plugin is not None
+    assert plugin.findtext(f"{ns}groupId") == "org.apache.maven.plugins"
+    assert plugin.findtext(f"{ns}version") == "${maven-dependency-plugin.version}"
+
+
+def test_java_analyzes_dependencies_at_verify(generated):
+    """Analyze-only fails the build on unused and undeclared dependencies."""
+    dst, answers = generated
+    if answers["template_type"] != "java":
+        pytest.skip()
+    ns = "{http://maven.apache.org/POM/4.0.0}"
+    root = ET.parse(dst / "pom.xml").getroot()
+    plugin = root.find(f"{ns}build/{ns}plugins/{ns}plugin[{ns}artifactId='maven-dependency-plugin']")
+    assert plugin is not None
+    execution = plugin.find(f"{ns}executions/{ns}execution[{ns}id='analyze-dependencies']")
+    assert execution is not None
+    assert execution.findtext(f"{ns}phase") == "verify"
+    assert [g.text for g in execution.findall(f"{ns}goals/{ns}goal")] == ["analyze-only"]
+    assert execution.findtext(f"{ns}configuration/{ns}failOnWarning") == "true"
+    ignores = [
+        e.text
+        for e in execution.findall(
+            f"{ns}configuration/{ns}ignoredUnusedDeclaredDependencies/{ns}ignoredUnusedDeclaredDependency"
+        )
+    ]
+    assert set(ignores) == {"org.junit.jupiter:junit-jupiter-params", "org.junit.jupiter:junit-jupiter-engine"}
+
+
 def test_java_dependency_management_pins_runtime_annotations_to_provided(generated):
     """Runtime-only annotation and logging jars stay off the runtime classpath."""
     dst, answers = generated
@@ -700,6 +739,20 @@ def test_java_enforcer_bans_dependencies_and_versions(generated):
     assert release is not None
     assert release.findtext(f"{ns}failWhenParentIsSnapshot") == "false"
     assert release.findall(f"{ns}excludes/{ns}exclude") == []
+
+
+def test_java_enforcer_requires_dependency_convergence(generated):
+    """Nearest-wins resolution hides version conflicts; enforcer fails them."""
+    dst, answers = generated
+    if answers["template_type"] != "java":
+        pytest.skip()
+    ns = "{http://maven.apache.org/POM/4.0.0}"
+    root = ET.parse(dst / "pom.xml").getroot()
+    enforcer = root.find(f"{ns}build/{ns}plugins/{ns}plugin[{ns}artifactId='maven-enforcer-plugin']")
+    assert enforcer is not None
+    execution = enforcer.find(f"{ns}executions/{ns}execution[{ns}id='enforce']")
+    assert execution is not None
+    assert execution.find(f"{ns}configuration/{ns}rules/{ns}dependencyConvergence") is not None
 
 
 def test_java_attaches_the_sources_jar(generated):
