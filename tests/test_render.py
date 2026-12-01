@@ -143,6 +143,7 @@ def test_agent_project_config_uses_shared_xtc_tracker():
         "  skill: jira-workflow",
         "  site: xenoterracide.atlassian.net",
         "  project: XTC",
+        "  retrospective_epic: XTC-86",
         "  board: 3",
         '    project_prefix: "project:"',
         "    captured: Added to backlog",
