@@ -36,6 +36,7 @@ SPDX-License-Identifier: CC0-1.0
     <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
     <maven-surefire-plugin.version>3.6.0</maven-surefire-plugin.version>
     <maven-failsafe-plugin.version>3.6.0</maven-failsafe-plugin.version>
+    <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
     <build-helper-maven-plugin.version>3.8.0</build-helper-maven-plugin.version>
     <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
     <checkstyle.version>14.4.0</checkstyle.version>
@@ -203,6 +204,11 @@ SPDX-License-Identifier: CC0-1.0
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-enforcer-plugin</artifactId>
+          <version>${maven-enforcer-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-checkstyle-plugin</artifactId>
           <version>${maven-checkstyle-plugin.version}</version>
           <dependencies>
@@ -272,6 +278,47 @@ SPDX-License-Identifier: CC0-1.0
       </plugins>
     </pluginManagement>
     <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>enforce</id>
+            <phase>validate</phase>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <bannedDependencies>
+                  <excludes>
+                    <exclude>org.slf4j:slf4j-nop</exclude>
+                    <exclude>junit:junit</exclude>
+                    <exclude>com.google.code.findbugs:jsr305:*:*:runtime</exclude>
+                    <exclude>com.google.errorprone:error_prone_annotations:*:*:runtime</exclude>
+                    <exclude>org.checkerframework:checker-qual:*:*:runtime</exclude>
+                    <exclude>ch.qos.logback:logback-classic:*:*:runtime</exclude>
+                    <exclude>*:*:*-RC*</exclude>
+                    <exclude>*:*:*-M*</exclude>
+                    <exclude>*:*:*-ea*</exclude>
+                    <exclude>*:*:*-beta*</exclude>
+                    <exclude>*:*:*-alpha*</exclude>
+                  </excludes>
+                  <includes>
+                    <include>com.xenoterracide:*</include>
+                  </includes>
+                  <searchTransitive>true</searchTransitive>
+                </bannedDependencies>
+                <requireReleaseDeps>
+                  <excludes>
+                    <exclude>com.xenoterracide</exclude>
+                  </excludes>
+                </requireReleaseDeps>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>build-helper-maven-plugin</artifactId>

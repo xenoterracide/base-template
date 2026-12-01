@@ -655,6 +655,59 @@ def test_java_dependency_management_pins_runtime_annotations_to_provided(generat
     assert not any(name.startswith("spring-boot") for name in dependencies)
 
 
+def test_java_enforcer_bans_dependencies_and_versions(generated):
+    """Enforcer fails builds on banned artifacts and unstable versions."""
+    dst, answers = generated
+    if answers["template_type"] != "java":
+        pytest.skip()
+    ns = "{http://maven.apache.org/POM/4.0.0}"
+    root = ET.parse(dst / "pom.xml").getroot()
+
+    properties = {p.tag.removeprefix(ns) for p in root.findall(f"{ns}properties/*")}
+    assert "maven-enforcer-plugin.version" in properties
+    managed = root.find(
+        f"{ns}build/{ns}pluginManagement/{ns}plugins/{ns}plugin[{ns}artifactId='maven-enforcer-plugin']"
+    )
+    assert managed is not None
+    assert managed.findtext(f"{ns}version") == "${maven-enforcer-plugin.version}"
+
+    plugins = root.find(f"{ns}build/{ns}plugins")
+    assert plugins is not None
+    enforcer = plugins.find(f"{ns}plugin[{ns}artifactId='maven-enforcer-plugin']")
+    assert enforcer is not None
+
+    execution = enforcer.find(f"{ns}executions/{ns}execution[{ns}id='enforce']")
+    assert execution is not None
+    assert execution.findtext(f"{ns}phase") == "validate"
+    assert [g.text for g in execution.findall(f"{ns}goals/{ns}goal")] == ["enforce"]
+
+    banned = execution.find(f"{ns}configuration/{ns}rules/{ns}bannedDependencies")
+    assert banned is not None
+    excludes = [e.text for e in banned.findall(f"{ns}excludes/{ns}exclude")]
+    assert set(excludes) == {
+        "org.slf4j:slf4j-nop",
+        "junit:junit",
+        "com.google.code.findbugs:jsr305:*:*:runtime",
+        "com.google.errorprone:error_prone_annotations:*:*:runtime",
+        "org.checkerframework:checker-qual:*:*:runtime",
+        "ch.qos.logback:logback-classic:*:*:runtime",
+        "*:*:*-RC*",
+        "*:*:*-M*",
+        "*:*:*-ea*",
+        "*:*:*-beta*",
+        "*:*:*-alpha*",
+    }
+    assert banned.findtext(f"{ns}searchTransitive") == "true"
+
+    includes = [i.text for i in banned.findall(f"{ns}includes/{ns}include")]
+    assert set(includes) == {"com.xenoterracide:*"}
+
+    release = execution.find(f"{ns}configuration/{ns}rules/{ns}requireReleaseDeps")
+    assert release is not None
+    release_excludes = [e.text for e in release.findall(f"{ns}excludes/{ns}exclude")]
+    assert set(release_excludes) == {"com.xenoterracide"}
+
+
 def test_java_attaches_the_sources_jar(generated):
     """Every module attaches sources at package without a module POM edit."""
     dst, answers = generated
