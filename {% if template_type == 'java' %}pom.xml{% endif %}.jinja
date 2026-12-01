@@ -38,7 +38,8 @@ SPDX-License-Identifier: CC0-1.0
     <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
     <maven-surefire-plugin.version>3.6.0</maven-surefire-plugin.version>
     <maven-failsafe-plugin.version>3.6.0</maven-failsafe-plugin.version>
-    <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
+    <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>{% if not include_skeleton %}
+    <build-helper-maven-plugin.version>3.8.0</build-helper-maven-plugin.version>{% endif %}
     <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
     <checkstyle.version>14.4.0</checkstyle.version>
     <spotbugs-maven-plugin.version>4.10.4.1</spotbugs-maven-plugin.version>
@@ -111,7 +112,20 @@ SPDX-License-Identifier: CC0-1.0
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-jar-plugin</artifactId>
-          <version>${maven-jar-plugin.version}</version>
+          <version>${maven-jar-plugin.version}</version>{% if not include_skeleton %}
+          <executions>
+            <execution>
+              <id>test-fixtures-jar</id>
+              <phase>package</phase>
+              <goals>
+                <goal>jar</goal>
+              </goals>
+              <configuration>
+                <classifier>test-fixtures</classifier>
+                <classesDirectory>${project.build.directory}/test-fixtures-classes</classesDirectory>
+              </configuration>
+            </execution>
+          </executions>{% endif %}
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -190,9 +204,17 @@ SPDX-License-Identifier: CC0-1.0
             <includes>
               <include>**/*Test.java</include>
               <include>**/*IT.java</include>
-            </includes>
+            </includes>{% if not include_skeleton %}
+            <additionalClasspathElements>
+              <additionalClasspathElement>${project.build.directory}/test-fixtures-classes</additionalClasspathElement>
+            </additionalClasspathElements>{% endif %}
           </configuration>
-        </plugin>
+        </plugin>{% if not include_skeleton %}
+        <plugin>
+          <groupId>org.codehaus.mojo</groupId>
+          <artifactId>build-helper-maven-plugin</artifactId>
+          <version>${build-helper-maven-plugin.version}</version>
+        </plugin>{% endif %}
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-enforcer-plugin</artifactId>
@@ -305,11 +327,34 @@ SPDX-License-Identifier: CC0-1.0
             </configuration>
           </execution>
         </executions>
-      </plugin>
+      </plugin>{% if not include_skeleton %}
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>stage-test-fixtures</id>
+            <phase>generate-test-resources</phase>
+            <goals>
+              <goal>add-test-resource</goal>
+            </goals>
+            <configuration>
+              <resources>
+                <resource>
+                  <directory>${project.build.directory}/test-fixtures-classes</directory>
+                  <excludes>
+                    <exclude>**/module-info.class</exclude>
+                  </excludes>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>{% endif %}
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
-        <executions>
+        <executions>{% if include_skeleton %}
           <execution>
             <id>test-whitebox-compile</id>
             <phase>test-compile</phase>
@@ -323,7 +368,21 @@ SPDX-License-Identifier: CC0-1.0
                 <compileSourceRoot>${project.basedir}/src/test-whitebox/java</compileSourceRoot>
               </compileSourceRoots>
             </configuration>
-          </execution>
+          </execution>{% else %}
+          <execution>
+            <id>test-fixtures-compile</id>
+            <phase>generate-test-sources</phase>
+            <goals>
+              <goal>testCompile</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/test-fixtures-classes</outputDirectory>
+              <generatedTestSourcesDirectory>${project.build.directory}/generated-test-sources/test-fixtures-annotations</generatedTestSourcesDirectory>
+              <compileSourceRoots>
+                <compileSourceRoot>${project.basedir}/src/testFixtures/java</compileSourceRoot>
+              </compileSourceRoots>
+            </configuration>
+          </execution>{% endif %}
           <execution>
             <id>test-integration-compile</id>
             <phase>test-compile</phase>
@@ -352,7 +411,7 @@ SPDX-License-Identifier: CC0-1.0
             </goals>
           </execution>
         </executions>
-      </plugin>
+      </plugin>{% if include_skeleton %}
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
@@ -372,7 +431,7 @@ SPDX-License-Identifier: CC0-1.0
             </configuration>
           </execution>
         </executions>
-      </plugin>
+      </plugin>{% endif %}
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-source-plugin</artifactId>
@@ -460,7 +519,7 @@ SPDX-License-Identifier: CC0-1.0
                 <sourceDirectory>${project.basedir}/src/test/java</sourceDirectory>
               </sourceDirectories>
             </configuration>
-          </execution>
+          </execution>{% if include_skeleton %}
           <execution>
             <id>checkstyle-test-whitebox</id>
             <phase>verify</phase>
@@ -473,7 +532,20 @@ SPDX-License-Identifier: CC0-1.0
                 <sourceDirectory>${project.basedir}/src/test-whitebox/java</sourceDirectory>
               </sourceDirectories>
             </configuration>
-          </execution>
+          </execution>{% else %}
+          <execution>
+            <id>checkstyle-testFixtures</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+            <configuration>
+              <configLocation>${maven.multiModuleProjectDirectory}/.config/checkstyle/testFixtures.xml</configLocation>
+              <sourceDirectories>
+                <sourceDirectory>${project.basedir}/src/testFixtures/java</sourceDirectory>
+              </sourceDirectories>
+            </configuration>
+          </execution>{% endif %}
           <execution>
             <id>checkstyle-testIntegration</id>
             <phase>verify</phase>

@@ -73,17 +73,31 @@ not bind this template.
 
 ## Removed
 
+For `include_skeleton=true` renders, the template removes:
+
 - `test-fixtures-jar` execution on `maven-jar-plugin`.
 - `test-fixtures-compile` execution on `maven-compiler-plugin`.
 - `stage-test-fixtures` execution on `build-helper-maven-plugin`, and its
-  version property. The plugin leaves the parent POM: the `testIntegration`
-  root is declared through the compiler plugin's `compileSourceRoots`.
+  version property.
 - `checkstyle-testFixtures` execution and
   `.config/checkstyle/testFixtures.xml`.
 - The `test-fixtures-classes` entry in Failsafe's
   `additionalClasspathElements`.
 
 `src/testFixtures/java` no longer exists in the template.
+
+## Adopted consumers
+
+`include_skeleton=false` keeps the legacy classifier wiring. Removing it
+would leave an adopted consumer's `src/testFixtures/java` uncompiled on the
+next update. The gate covers the jar, compiler, and build-helper executions,
+the Failsafe classpath entry, `checkstyle-testFixtures`, and the
+`testFixtures.xml` config. The new modules render only with the skeleton, so
+an adopted consumer keeps one working layout.
+
+Migration is manual: move fixtures into a project-owned
+`module/<java_module>-test-fixtures`, then delete the legacy wiring. The
+legacy executions are no-ops once `src/testFixtures/java` is empty.
 
 ## Non-goals
 
@@ -93,10 +107,10 @@ not bind this template.
 
 ## Breaking change
 
-A Copier update deletes the classifier wiring. Code that imported fixtures
-from the `test-fixtures` classifier stops resolving. Consumers must move
-those sources into `module/<java_module>-test-fixtures` and depend on
-`<java_module>-test-fixtures`.
+A Copier update on a skeleton render no longer publishes the
+`test-fixtures` classifier. Adopted consumers (`include_skeleton=false`)
+keep it until they migrate. After migration, code that imported fixtures
+from the classifier must depend on `<java_module>-test-fixtures` instead.
 
 ## Verification
 

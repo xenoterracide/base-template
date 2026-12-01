@@ -38,10 +38,10 @@ consumer creates their config and execution on demand.
 
 ## Decisions
 
-- Add `build-helper-maven-plugin.version` pinned to `3.8.0` in the Java
-  parent POM. Bind `add-test-source` for `src/testIntegration/java` at
-  `generate-test-sources`. Error Prone runs during `testCompile`, so it sees
-  a root only after `build-helper` adds it.
+- Declare `src/testIntegration/java` through the `maven-compiler-plugin`
+  execution `test-integration-compile` at `test-compile`, not through
+  `build-helper-maven-plugin`. Error Prone runs during `testCompile`, so it
+  sees the root in the same execution.
 - Add `checkstyle-test-whitebox` and `checkstyle-testIntegration` executions
   at `verify`. Each points at its Checkstyle config and
   `${project.basedir}/src/<name>/java`.
@@ -56,7 +56,10 @@ consumer creates their config and execution on demand.
 source root. See
 `2026-12-01-java-test-fixtures-modules-design.md`. The whitebox root replaced
 it here, spelled `test-whitebox`, and reuses `.config/checkstyle/test.xml`.
-`.config/checkstyle/testFixtures.xml` is gone.
+
+The parent POM keeps `build-helper-maven-plugin` only to stage the legacy
+fixtures for `include_skeleton=false` renders. It adds no source root.
+`testIntegration` uses the compiler plugin's `compileSourceRoots`.
 
 ## Non-goals
 
@@ -69,7 +72,7 @@ it here, spelled `test-whitebox`, and reuses `.config/checkstyle/test.xml`.
 
 ## Consumer impact
 
-A Copier update brings the new Checkstyle executions, the `build-helper`
-root, and a longer `lint:maven` script. Consumers with local edits to those
-POM sections may see a merge conflict. Consumers without the extra
-directories see no new failures; Checkstyle skips missing roots.
+A Copier update brings the new Checkstyle executions and a longer
+`lint:maven` script. Consumers with local edits to those POM sections may
+see a merge conflict. Consumers without the extra directories see no new
+failures; Checkstyle skips missing roots.

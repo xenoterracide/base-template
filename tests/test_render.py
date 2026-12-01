@@ -466,6 +466,7 @@ def test_java_layout(generated):
         "staged/.github/workflows/test.yml",
     ]:
         assert (dst / rel).exists(), f"missing java file: {rel}"
+    assert not (dst / ".config/checkstyle/testFixtures.xml").exists()
     assert not (dst / "packages").exists()
     # every render carries the pnpm hardening; java is not a workspace
     assert "packages:" not in (dst / "pnpm-workspace.yaml").read_text()
@@ -578,7 +579,7 @@ def test_java_publishes_fixtures_module(generated):
     assert deps["sample"].findtext(f"{ns}scope") is None
     info = (dst / "module/sample-test-fixtures/src/main/java/module-info.java").read_text()
     assert "module com.example.sample.fixtures" in info
-    assert "requires com.example.sample;" in info
+    assert "requires transitive com.example.sample;" in info
 
     managed = {
         d.findtext(f"{ns}artifactId"): d
@@ -985,6 +986,40 @@ def test_skeleton_suppressed(tmp_path):
     ts = copy_template(tmp_path / "ts-x", {**ANSWERS["typescript"], "include_skeleton": False})
     vitest = (ts / "vitest.config.ts").read_text()
     assert "packages/" not in vitest, "vitest project rooted at a missing package"
+
+
+def test_adopted_consumers_keep_the_fixture_wiring(tmp_path):
+    """include_skeleton=false keeps the classifier until consumers migrate."""
+    dst = copy_template(tmp_path / "java-x", {**JAVA_ANSWERS, "include_skeleton": False})
+    ns = "{http://maven.apache.org/POM/4.0.0}"
+    root = ET.parse(dst / "pom.xml").getroot()
+
+    def plugins(path):
+        qualified = "/".join(f"{ns}{part}" for part in path.split("/"))
+        node = root.find(qualified)
+        return {p.findtext(f"{ns}artifactId"): p for p in node.findall(f"{ns}plugin")}
+
+    def executions(plugin):
+        return {e.findtext(f"{ns}id"): e for e in plugin.findall(f"{ns}executions/{ns}execution")}
+
+    jar = executions(plugins("build/pluginManagement/plugins")["maven-jar-plugin"])["test-fixtures-jar"]
+    assert jar.findtext(f"{ns}configuration/{ns}classifier") == "test-fixtures"
+
+    fixture = executions(plugins("build/plugins")["maven-compiler-plugin"])["test-fixtures-compile"]
+    roots = fixture.findall(f"{ns}configuration/{ns}compileSourceRoots/{ns}compileSourceRoot")
+    assert [r.text for r in roots] == ["${project.basedir}/src/testFixtures/java"]
+
+    helpers = executions(plugins("build/plugins")["build-helper-maven-plugin"])
+    assert set(helpers) == {"stage-test-fixtures"}
+
+    checkstyles = executions(plugins("build/plugins")["maven-checkstyle-plugin"])
+    location = checkstyles["checkstyle-testFixtures"].findtext(f"{ns}configuration/{ns}configLocation")
+    assert location.endswith("/.config/checkstyle/testFixtures.xml")
+    assert (dst / ".config/checkstyle/testFixtures.xml").exists()
+
+    scripts = json.loads((dst / "package.json").read_text())["scripts"]
+    assert "checkstyle:check@checkstyle-testFixtures" in scripts["lint:maven"]
+    assert "checkstyle:check@checkstyle-test-whitebox" not in scripts["lint:maven"]
 
 
 def test_renders_carry_no_blank_line_scaffolding(generated):
