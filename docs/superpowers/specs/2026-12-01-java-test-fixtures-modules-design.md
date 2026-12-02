@@ -37,7 +37,11 @@ a version.
 - `src/main/java` holds the fixtures and a `module-info.java`.
 - It depends on the library at compile scope. Fixture dependencies resolve
   transitively, which the classifier jar could not do.
-- It inherits `checkstyle-main`, Error Prone, and NullAway.
+- It inherits Error Prone and NullAway.
+- Fixtures follow their own rules. `checkstyle-main` is skipped and
+  `checkstyle-testFixtures` reads `.config/checkstyle/testFixtures.xml`
+  against `${project.basedir}/src/main/java`. The same config lints an
+  adopted consumer's `src/testFixtures/java`.
 - `jacoco.skip` and `spotbugs.skip` are `true`. The library keeps its own
   90% gate; fixtures are test support.
 
@@ -81,12 +85,12 @@ The template removes:
 - `test-fixtures-compile` execution on `maven-compiler-plugin`.
 - `stage-test-fixtures` execution on `build-helper-maven-plugin`, and the
   plugin with its version property.
-- `checkstyle-testFixtures` execution and
-  `.config/checkstyle/testFixtures.xml`.
 - The `test-fixtures-classes` entry in Failsafe's
   `additionalClasspathElements`.
 
-`src/testFixtures/java` no longer exists in the template.
+`src/testFixtures/java` no longer exists in the template. The
+`testFixtures.xml` config and its execution stay for adopted consumers'
+fixture sources.
 
 ## Adopted consumers
 

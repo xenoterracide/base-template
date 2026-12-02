@@ -449,6 +449,7 @@ def test_java_layout(generated):
         ".mvn/jvm.config",
         ".config/checkstyle/main.xml",
         ".config/checkstyle/test.xml",
+        ".config/checkstyle/testFixtures.xml",
         ".config/checkstyle/testIntegration.xml",
         ".config/spotbugs/exclude.xml",
         "module/sample/pom.xml",
@@ -466,7 +467,6 @@ def test_java_layout(generated):
         "staged/.github/workflows/test.yml",
     ]:
         assert (dst / rel).exists(), f"missing java file: {rel}"
-    assert not (dst / ".config/checkstyle/testFixtures.xml").exists()
     assert not (dst / "packages").exists()
     # every render carries the pnpm hardening; java is not a workspace
     assert "packages:" not in (dst / "pnpm-workspace.yaml").read_text()
@@ -496,6 +496,7 @@ def test_java_extra_source_roots_are_wired(generated):
         "checkstyle-main": ("main.xml", "src/main/java"),
         "checkstyle-test": ("test.xml", "src/test/java"),
         "checkstyle-test-whitebox": ("test.xml", "src/test-whitebox/java"),
+        "checkstyle-testFixtures": ("testFixtures.xml", "src/testFixtures/java"),
         "checkstyle-testIntegration": ("testIntegration.xml", "src/testIntegration/java"),
     }
     assert set(checkstyles) == set(expected_checkstyles)
@@ -594,6 +595,18 @@ def test_java_publishes_fixtures_module(generated):
         if p.findtext(f"{ns}artifactId") == "maven-jar-plugin"
     )
     assert jar_plugin.findall(f"{ns}executions/{ns}execution") == []
+
+    checkstyle = next(
+        p
+        for p in fixtures.findall(f"{ns}build/{ns}plugins/{ns}plugin")
+        if p.findtext(f"{ns}artifactId") == "maven-checkstyle-plugin"
+    )
+    fixture_execs = {e.findtext(f"{ns}id"): e for e in checkstyle.findall(f"{ns}executions/{ns}execution")}
+    assert fixture_execs["checkstyle-main"].findtext(f"{ns}configuration/{ns}skip") == "true"
+    source = fixture_execs["checkstyle-testFixtures"].findtext(
+        f"{ns}configuration/{ns}sourceDirectories/{ns}sourceDirectory"
+    )
+    assert source == "${project.basedir}/src/main/java"
 
 
 def test_java_renders_a_consumer_test_module(generated):
@@ -989,7 +1002,7 @@ def test_skeleton_suppressed(tmp_path):
 
 
 def test_adopted_consumers_get_no_fixture_wiring(tmp_path):
-    """include_skeleton=false drops the classifier; whitebox wiring stays."""
+    """include_skeleton=false drops the classifier wiring; lint rules stay."""
     dst = copy_template(tmp_path / "java-x", {**JAVA_ANSWERS, "include_skeleton": False})
     ns = "{http://maven.apache.org/POM/4.0.0}"
     root = ET.parse(dst / "pom.xml").getroot()
@@ -1014,12 +1027,13 @@ def test_adopted_consumers_get_no_fixture_wiring(tmp_path):
     assert set(executions(build["maven-surefire-plugin"])) == {"test-whitebox"}
 
     checkstyles = executions(build["maven-checkstyle-plugin"])
-    assert "checkstyle-testFixtures" not in checkstyles
+    location = checkstyles["checkstyle-testFixtures"].findtext(f"{ns}configuration/{ns}configLocation")
+    assert location.endswith("/.config/checkstyle/testFixtures.xml")
     assert "checkstyle-test-whitebox" in checkstyles
-    assert not (dst / ".config/checkstyle/testFixtures.xml").exists()
+    assert (dst / ".config/checkstyle/testFixtures.xml").exists()
 
     scripts = json.loads((dst / "package.json").read_text())["scripts"]
-    assert "checkstyle:check@checkstyle-testFixtures" not in scripts["lint:maven"]
+    assert "checkstyle:check@checkstyle-testFixtures" in scripts["lint:maven"]
     assert "checkstyle:check@checkstyle-test-whitebox" in scripts["lint:maven"]
 
 
@@ -1556,6 +1570,7 @@ def test_lint_is_the_pre_push_set(generated):
             " checkstyle:check@checkstyle-main"
             " checkstyle:check@checkstyle-test"
             " checkstyle:check@checkstyle-test-whitebox"
+            " checkstyle:check@checkstyle-testFixtures"
             " checkstyle:check@checkstyle-testIntegration"
             " spotbugs:check@spotbugs-check"
         )

@@ -475,6 +475,19 @@ SPDX-License-Identifier: CC0-1.0
             </configuration>
           </execution>
           <execution>
+            <id>checkstyle-testFixtures</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+            <configuration>
+              <configLocation>${maven.multiModuleProjectDirectory}/.config/checkstyle/testFixtures.xml</configLocation>
+              <sourceDirectories>
+                <sourceDirectory>${project.basedir}/src/testFixtures/java</sourceDirectory>
+              </sourceDirectories>
+            </configuration>
+          </execution>
+          <execution>
             <id>checkstyle-testIntegration</id>
             <phase>verify</phase>
             <goals>
