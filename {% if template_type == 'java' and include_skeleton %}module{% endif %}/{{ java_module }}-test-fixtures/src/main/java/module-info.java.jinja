@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: Copyright © 2026 Caleb Cushing
+//
+// SPDX-License-Identifier: PolyForm-Small-Business-1.0.0 OR PolyForm-Noncommercial-1.0.0
+
+import org.jspecify.annotations.NullMarked;
+
+/**
+ * Fixtures for consumers of {{ project_title }}.
+ */
+@NullMarked module {{ java_package }}.fixtures {
+  requires transitive {{ java_package }};
+  requires static org.jspecify;
+
+  exports {{ java_package }}.fixtures;
+}

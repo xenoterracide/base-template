@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: Copyright © 2026 Caleb Cushing
+//
+// SPDX-License-Identifier: PolyForm-Small-Business-1.0.0 OR PolyForm-Noncommercial-1.0.0
+
+package {{ java_package }}.fixtures;
+
+import {{ java_package }}.Example;
+
+/**
+ * Fixture shared by consumer tests.
+ */
+public final class SampleFixture {
+
+  private SampleFixture() {}
+
+  /**
+   * Builds an example.
+   *
+   * @return an example
+   */
+  public static Example example() {
+    return new Example();
+  }
+}

@@ -18,6 +18,15 @@ public final class Example {
    * @return the value
    */
   public String value() {
+    return this.fixtureValue();
+  }
+
+  /**
+   * Returns a package-private value for whitebox tests.
+   *
+   * @return the value
+   */
+  String fixtureValue() {
     return "example";
   }
 }
