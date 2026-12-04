@@ -185,8 +185,8 @@ Config source-of-truth notes:
 - `renovate.json5` — canonical is **this repo's** copy (has `recreateWhen`,
   `newDigest` pinning; does NOT carry ghb's `typescript: <7` anomaly workaround
   or stale `ignorePaths` from java-commons).
-- `.lintstagedrc.cjs` — canonical shape is java-commons' (adds the
-  `*.properties` and separate `*.ts`/`*.java` rows, the yml comment); `licenseCode`
+- `.lintstagedrc.cjs` — canonical shape is java-commons' (separate
+  `*.ts`/`*.java` rows, the yml comment); `licenseCode`
   is parametrized by the `license` answer.
 - `.tool-versions` — java adds `java` + `ktlint`; otherwise `nodejs`, `python`,
   `shfmt`.

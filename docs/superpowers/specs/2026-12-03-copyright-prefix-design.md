@@ -26,14 +26,17 @@ Dropping both gives every file class one prefix.
 
 - `.lintstagedrc.cjs` and its `.jinja` source pass `--copyright-prefix spdx`.
   The `symbol` constant becomes `prefix`.
+- The `*.properties` row goes. The shared config row covers properties, and
+  without the Unicode symbol it is safe for JetBrains readers.
 - The sweep rewrites existing headers and `REUSE.toml` annotation strings.
-- Renovate's end-year managers match `SPDX-FileCopyrightText: <year>` and the
-  TOML form `SPDX-FileCopyrightText = "<year>`, so both keep bumping.
+- Renovate's end-year managers match the years and holder, so comment headers,
+  `REUSE.toml` annotations, and the README prose notice keep bumping.
+  Single-year forms keep the tag as their anchor.
 - `reuse annotate` replaces the old line in place and keeps the year range.
   Tested: `2023-2026` stayed.
 
 ## Non-goals
 
-- README's prose notice keeps its wording.
+- README's prose notice keeps its wording; its year still bumps.
 - Consumers convert per file on their next commit. A full sweep needs a run in
   each repo.

@@ -193,7 +193,7 @@ def test_readme_serves_project_readers(generated):
     assert answers["docs_license"] in readme
     assert "](https://creativecommons.org/licenses/by-nc-sa/4.0/)" in readme
     assert "Each file carries its own SPDX header." in readme
-    assert "Copyright © 2015-2026 Caleb Cushing" in readme
+    assert re.search(r"Copyright © 2015-\d{4} Caleb Cushing", readme)
     assert "[LICENSES](LICENSES)" in readme
     for text in (
         "npm run contribute",
