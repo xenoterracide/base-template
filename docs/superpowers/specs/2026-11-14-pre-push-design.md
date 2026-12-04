@@ -1,5 +1,5 @@
 <!--
-SPDX-FileCopyrightText: Copyright © 2026 Caleb Cushing
+SPDX-FileCopyrightText: 2026 Caleb Cushing
 
 SPDX-License-Identifier: CC-BY-NC-SA-4.0
 -->
@@ -66,7 +66,7 @@ header, 2026 lineage, its siblings' shape:
 ```sh
 #!/bin/sh
 
-# SPDX-FileCopyrightText: Copyright © 2026 Caleb Cushing
+# SPDX-FileCopyrightText: 2026 Caleb Cushing
 #
 # SPDX-License-Identifier: MIT
 [ -n "$CI" ] && exit 0

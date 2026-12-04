@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright © 2024-2026 Caleb Cushing
+// SPDX-FileCopyrightText: 2024-2026 Caleb Cushing
 //
 // SPDX-License-Identifier: CC0-1.0
 
@@ -54,12 +54,12 @@
       managerFilePatterns: [
         "/(\\.(cjs|cts|ts|java|xml|json5|jsonc|toml|ya?ml|md)|\\.editorconfig|\\.envrc|\\.gitignore|\\.gitattributes|\\.prettierignore|\\.config/git/hooks/[^/]+)(\\.jinja)?$/",
       ],
-      matchStrings: ["Copyright © (?<from>20\\d{2})-20(?<currentValue>\\d{2}) "],
+      matchStrings: ["SPDX-FileCopyrightText: (?<from>20\\d{2})-20(?<currentValue>\\d{2}) "],
       depNameTemplate: "copyright-year",
       packageNameTemplate: "xenoterracide/base-template",
       datasourceTemplate: "github-tags",
       extractVersionTemplate: "^v(?<version>\\d{2})",
-      autoReplaceStringTemplate: "Copyright © {{{from}}}-20{{{newVersion}}} ",
+      autoReplaceStringTemplate: "SPDX-FileCopyrightText: {{{from}}}-20{{{newVersion}}} ",
     },
     {
       // single-year headers become ranges at the first bump; combination
@@ -68,13 +68,43 @@
       managerFilePatterns: [
         "/(\\.(cjs|cts|ts|java|xml|json5|jsonc|toml|ya?ml|md)|\\.editorconfig|\\.envrc|\\.gitignore|\\.gitattributes|\\.prettierignore|\\.config/git/hooks/[^/]+)(\\.jinja)?$/",
       ],
-      matchStrings: ["Copyright © (?<from>20\\d{2}) ", "Copyright © 20(?<currentValue>\\d{2}) "],
+      matchStrings: [
+        "SPDX-FileCopyrightText: (?<from>20\\d{2}) ",
+        "SPDX-FileCopyrightText: 20(?<currentValue>\\d{2}) ",
+      ],
       matchStringsStrategy: "combination",
       depNameTemplate: "copyright-year",
       packageNameTemplate: "xenoterracide/base-template",
       datasourceTemplate: "github-tags",
       extractVersionTemplate: "^v(?<version>\\d{2})",
-      autoReplaceStringTemplate: "Copyright © {{{from}}}-20{{{newVersion}}} ",
+      autoReplaceStringTemplate: "SPDX-FileCopyrightText: {{{from}}}-20{{{newVersion}}} ",
+    },
+    {
+      // REUSE.toml annotations cannot use the comment form, so the tag
+      // ends in = " instead of :
+      customType: "regex",
+      managerFilePatterns: ["/(^|/)REUSE\\.toml(\\.jinja)?$/"],
+      matchStrings: ['SPDX-FileCopyrightText = "(?<from>20\\d{2})-20(?<currentValue>\\d{2}) '],
+      depNameTemplate: "copyright-year",
+      packageNameTemplate: "xenoterracide/base-template",
+      datasourceTemplate: "github-tags",
+      extractVersionTemplate: "^v(?<version>\\d{2})",
+      autoReplaceStringTemplate: 'SPDX-FileCopyrightText = "{{{from}}}-20{{{newVersion}}} ',
+    },
+    {
+      // single-year annotations become ranges at the first bump
+      customType: "regex",
+      managerFilePatterns: ["/(^|/)REUSE\\.toml(\\.jinja)?$/"],
+      matchStrings: [
+        'SPDX-FileCopyrightText = "(?<from>20\\d{2}) ',
+        'SPDX-FileCopyrightText = "20(?<currentValue>\\d{2}) ',
+      ],
+      matchStringsStrategy: "combination",
+      depNameTemplate: "copyright-year",
+      packageNameTemplate: "xenoterracide/base-template",
+      datasourceTemplate: "github-tags",
+      extractVersionTemplate: "^v(?<version>\\d{2})",
+      autoReplaceStringTemplate: 'SPDX-FileCopyrightText = "{{{from}}}-20{{{newVersion}}} ',
     },
   ],
   packageRules: [
