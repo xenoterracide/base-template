@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright © 2026 Caleb Cushing
+# SPDX-FileCopyrightText: 2026 Caleb Cushing
 #
 # SPDX-License-Identifier: MIT
 
@@ -126,7 +126,7 @@ def test_agent_project_config_template_uses_project_name():
 def test_agent_project_config_carries_header(generated):
     dst, _ = generated
     text = (dst / ".config/agent/project.yaml").read_text()
-    copyright_line = "# SPDX-FileCopyright" + "Text: Copyright © 2026 Caleb Cushing"
+    copyright_line = "# SPDX-FileCopyright" + "Text: 2026 Caleb Cushing"
     license_line = "# SPDX-License" + "-Identifier: CC0-1.0"
     assert text.startswith(copyright_line + "\n")
     assert license_line in text
@@ -193,7 +193,7 @@ def test_readme_serves_project_readers(generated):
     assert answers["docs_license"] in readme
     assert "](https://creativecommons.org/licenses/by-nc-sa/4.0/)" in readme
     assert "Each file carries its own SPDX header." in readme
-    assert "Copyright © 2015-2026 Caleb Cushing" in readme
+    assert re.search(r"Copyright © 2015-\d{4} Caleb Cushing", readme)
     assert "[LICENSES](LICENSES)" in readme
     for text in (
         "npm run contribute",
@@ -1072,14 +1072,14 @@ def test_renders_carry_baked_lineage_headers(generated):
     }
     for rel, start in lineage.items():
         text = (dst / rel).read_text()
-        assert re.search(rf"Copyright © {start}(?:-\d{{4}})? Caleb Cushing", text), rel
+        assert re.search(rf"SPDX-FileCopyrightText: {start}(?:-\d{{4}})? Caleb Cushing", text), rel
         assert "SPDX-License-Identifier" in text, rel
 
     # json files carry no inline header; the annotation carries the range
     package_json = json.loads((dst / "package.json").read_text())
     assert package_json["name"] in ("sample", "@example/sample")
     assert "SPDX-FileCopyrightText" not in (dst / "package.json").read_text()
-    assert "Copyright © 2013-2026 Caleb Cushing" in (dst / "REUSE.toml").read_text()
+    assert "2013-2026 Caleb Cushing" in (dst / "REUSE.toml").read_text()
 
     # docs are documentation-licensed with their own lineage
     assert re.search(r"Copyright © 2015-\d{4}", (dst / "README.md").read_text())
@@ -1089,7 +1089,7 @@ def test_hooks_carry_the_consumer_header(generated):
     """Hooks are shell that people read; the license rides in the file."""
     dst, _ = generated
     # split the tags so reuse cannot read this source as SPDX expressions
-    copyright_line = "# SPDX-FileCopyright" + "Text: Copyright © "
+    copyright_line = "# SPDX-FileCopyright" + "Text: "
     license_line = "# SPDX-License" + "-Identifier: MIT"
     lineage = {
         "commit-msg": "2024",
@@ -1109,16 +1109,16 @@ def test_hooks_carry_the_consumer_header(generated):
         assert any(line.startswith(copyright_line + start) for line in lines), f"{path.name}: no {start} lineage header"
 
 
-DUMB_HOOK = """#!/bin/sh
+DUMB_HOOK = b"""#!/bin/sh
 
-# SPDX-FileCopyrightText: Copyright © 2026 Caleb Cushing
+# SPDX-FileCopyrightText: 2026 Caleb Cushing
 #
 # SPDX-License-Identifier: MIT
 [ -n "$CI" ] && exit 0
 
 set -e
 pnpm lint
-""".encode()
+"""
 
 
 def test_pre_push_is_the_dumb_hook(generated):
@@ -1209,9 +1209,11 @@ def test_lintstagedrc_licenses_by_file_class(generated):
         "const licenseCode = \"--license 'PolyForm-Small-Business-1.0.0 OR PolyForm-Noncommercial-1.0.0'\";" in content
     )
     assert "const licenseConfiguration = \"--license 'CC0-1.0' --fallback-dot-license\";" in content
-    assert '"*.ts": run([`${reuse} ${copyright} ${symbol} ${licenseCode}`, prettier])' in content
-    assert '"*.java": run([`${reuse} ${copyright} ${symbol} ${licenseCode}`, prettier])' in content
-    assert '"*.{js,cjs,mjs,yml}": run([`${reuse} ${copyright} ${symbol} ${licenseScripts}`, prettier])' in content
+    assert 'const prefix = "--copyright-prefix spdx";' in content
+    assert '"*.properties"' not in content
+    assert '"*.ts": run([`${reuse} ${copyright} ${prefix} ${licenseCode}`, prettier])' in content
+    assert '"*.java": run([`${reuse} ${copyright} ${prefix} ${licenseCode}`, prettier])' in content
+    assert '"*.{js,cjs,mjs,yml}": run([`${reuse} ${copyright} ${prefix} ${licenseScripts}`, prettier])' in content
 
 
 def test_lintstagedrc_never_writes_sidecars(generated):
