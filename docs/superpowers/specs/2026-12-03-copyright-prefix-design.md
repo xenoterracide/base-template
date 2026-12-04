@@ -31,7 +31,8 @@ Dropping both gives every file class one prefix.
 - The sweep rewrites existing headers and `REUSE.toml` annotation strings.
 - Renovate's end-year managers match the years and holder, so comment headers,
   `REUSE.toml` annotations, and the README prose notice keep bumping.
-  Single-year forms keep the tag as their anchor.
+  Single-year forms keep the tag as their anchor. A two-year span prints as
+  `2025, 2026`, so the range manager accepts either separator.
 - `reuse annotate` replaces the old line in place and keeps the year range.
   Tested: `2023-2026` stayed.
 
