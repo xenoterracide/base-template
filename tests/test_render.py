@@ -193,6 +193,18 @@ def test_agents_points_at_project_config(generated):
     assert "tracker facts" in text
 
 
+def test_agents_points_at_shared_specs(generated):
+    dst, _ = generated
+    text = (dst / "AGENTS.md").read_text()
+    assert "docs/superpowers/specs/" in text
+    assert "2026-11-05-update-contract-design.md" in text
+
+
+def test_authoring_agents_requires_spec_twins():
+    text = (TEMPLATE / "AGENTS.md").read_text()
+    assert "`.md.jinja` twin" in text
+
+
 def test_authoring_agents_points_at_project_config():
     text = (TEMPLATE / "AGENTS.md").read_text()
     assert ".config/agent/project.yaml" in text
