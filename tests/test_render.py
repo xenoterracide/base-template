@@ -123,10 +123,15 @@ def test_shared_specs_render(generated):
 
 def test_shared_specs_keep_literal_jinja_examples(generated):
     dst, _ = generated
-    config = (dst / "docs/superpowers/specs/2026-11-23-agent-project-config-design.md").read_text()
-    contract = (dst / "docs/superpowers/specs/2026-11-05-update-contract-design.md").read_text()
+    specs = dst / "docs/superpowers/specs"
+    config = (specs / "2026-11-23-agent-project-config-design.md").read_text()
+    contract = (specs / "2026-11-05-update-contract-design.md").read_text()
+    headerless = (specs / "2026-11-05-headerless-licensing-design.md").read_text()
+    lineage = (specs / "2026-11-07-copyright-lineage-design.md").read_text()
     assert "repo: {{ project_name }}" in config
     assert "{% if template_type == 'java' %}.mvn{% endif %}" in contract
+    assert "{{ license }}" in headerless
+    assert "{{ copyright_holder }}" in lineage
 
 
 def test_shared_specs_use_docs_license_answer(tmp_path):
