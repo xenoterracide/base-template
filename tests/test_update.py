@@ -185,6 +185,8 @@ def test_update_seeds_new_readme_answers_without_prompting(template_repo, tmp_pa
     proj = render(template_repo, tmp_path / "proj", old_answers)
     answers_file = proj / ".copier-answers.yml"
     assert "project_usage:" not in answers_file.read_text()
+    spec = proj / "docs/superpowers/specs/2026-11-05-update-contract-design.md"
+    assert "CC-BY-NC-SA-4.0" in spec.read_text().split("-->", 1)[0]
 
     for name in ("copier.yaml", "README.md.jinja"):
         shutil.copy2(TEMPLATE / name, template_repo / name)

@@ -54,6 +54,10 @@ uv run --group dev pytest tests/ -q # render all variants, assert structure
   `REUSE.toml`.
 - Variant-only files gate through conditional path parts:
   `{% if template_type == 'java' %}…{% endif %}`.
+- A spec that applies downstream gets a `.md.jinja` twin beside its
+  authoring `.md` under `docs/superpowers/specs/`. Authoring-only specs
+  stay in `_exclude` and are listed in
+  `2026-12-14-downstream-specs-design.md`.
 - Hooks heal the toolchain. `.envrc`, `contribute`, and the post hooks call
   `.config/git/hooks/heal.sh`. A failed heal never breaks a checkout.
 - Renovate pins move weekly. Expect `develop` to move.
