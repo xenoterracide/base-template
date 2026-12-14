@@ -14,7 +14,10 @@ _exclude:
   - "*.py[co]"
   - __pycache__
   - .github/workflows
-  - docs/
+  - docs/superpowers/specs/2026-09-07-template-repo-design.md
+  - docs/superpowers/specs/2026-11-04-pnpm-migration-design.md
+  - docs/superpowers/specs/2026-11-14-ruff-design.md
+  - docs/superpowers/specs/2026-12-14-downstream-specs-design.md
   - tests/
   - pnpm-lock.yaml
   - uv.lock

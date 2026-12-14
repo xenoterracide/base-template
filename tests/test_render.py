@@ -43,6 +43,13 @@ SHARED_FILES = [
     "staged/.github/workflows/devtools-regression.yml",
 ]
 
+AUTHORING_ONLY_SPECS = {
+    "2026-09-07-template-repo-design.md",
+    "2026-11-04-pnpm-migration-design.md",
+    "2026-11-14-ruff-design.md",
+    "2026-12-14-downstream-specs-design.md",
+}
+
 
 @pytest.fixture(scope="session", params=["java", "typescript", "config"])
 def generated(request, tmp_path_factory):
@@ -105,6 +112,31 @@ def test_shared_files_present(generated):
     dst, _ = generated
     for rel in SHARED_FILES:
         assert (dst / rel).exists(), f"missing shared file: {rel}"
+
+
+def test_shared_specs_render(generated):
+    dst, _ = generated
+    rendered = {path.name for path in (dst / "docs/superpowers/specs").glob("*.md")}
+    authoring = {path.name for path in (TEMPLATE / "docs/superpowers/specs").glob("*.md")}
+    assert rendered == authoring - AUTHORING_ONLY_SPECS
+
+
+def test_shared_specs_keep_literal_jinja_examples(generated):
+    dst, _ = generated
+    config = (dst / "docs/superpowers/specs/2026-11-23-agent-project-config-design.md").read_text()
+    contract = (dst / "docs/superpowers/specs/2026-11-05-update-contract-design.md").read_text()
+    assert "repo: {{ project_name }}" in config
+    assert "{% if template_type == 'java' %}.mvn{% endif %}" in contract
+
+
+def test_shared_specs_use_docs_license_answer(tmp_path):
+    answers = {**ANSWERS["config"], "docs_license": "MIT"}
+    specs = copy_template(tmp_path, answers) / "docs/superpowers/specs"
+    paths = list(specs.glob("*.md"))
+    assert paths
+    for path in paths:
+        header = path.read_text().split("-->", 1)[0]
+        assert "SPDX-License-Identifier: MIT" in header, path.name
 
 
 def test_agent_project_config_matches_authoring(generated):
