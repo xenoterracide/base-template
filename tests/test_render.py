@@ -134,9 +134,10 @@ def test_shared_specs_use_docs_license_answer(tmp_path):
     specs = copy_template(tmp_path, answers) / "docs/superpowers/specs"
     paths = list(specs.glob("*.md"))
     assert paths
+    license_tag = "SPDX-License" + "-Identifier: MIT"
     for path in paths:
         header = path.read_text().split("-->", 1)[0]
-        assert "SPDX-License-Identifier: MIT" in header, path.name
+        assert license_tag in header, path.name
 
 
 def test_agent_project_config_matches_authoring(generated):
