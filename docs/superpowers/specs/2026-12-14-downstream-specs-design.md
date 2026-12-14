@@ -46,7 +46,8 @@ which side wins. Other rendered behavior has the same gap.
   - `docs/superpowers/specs/2026-11-04-pnpm-migration-design.md`
   - `docs/superpowers/specs/2026-11-14-ruff-design.md`
   - `docs/superpowers/specs/2026-12-14-downstream-specs-design.md`
-- Shared spec twins render their SPDX header with `{{ docs_license }}`.
+- Shared spec twins render their SPDX header with `{{ docs_license }}`,
+  falling back to `CC-BY-NC-SA-4.0` when an update predates the answer.
   Literal Jinja examples in spec bodies stay literal in the render.
 - `AGENTS.md` records the convention: a spec that applies downstream gets
   a `.md.jinja` twin.
