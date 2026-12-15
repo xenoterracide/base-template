@@ -51,12 +51,15 @@ warn() {
 }
 
 # verify_pins logs the readable state, then checks every pin directly;
-# asdf current exits 0 even when a pin is uninstalled.
+# asdf current exits 0 even when a pin is uninstalled. A line may carry
+# several versions; a final line may lack its newline.
 verify_pins() {
   run_step "asdf current" asdf current
-  while read -r tool version; do
+  while read -r tool versions || [ -n "$tool" ]; do
     case $tool in '' | \#*) continue ;; esac
-    asdf where "$tool" "$version" >/dev/null 2>&1 || return 1
+    for version in $versions; do
+      asdf where "$tool" "$version" >/dev/null 2>&1 || return 1
+    done
   done <.tool-versions
   return 0
 }
@@ -76,13 +79,13 @@ if [ -f .tool-versions ]; then
     run_step "asdf install" asdf install ||
       warn "asdf install failed"
     if ! verify_pins; then
-      warn "asdf current failed"
+      warn "unmet pin in .tool-versions"
       # stale plugin definitions look like bad versions; refresh, retry once
       run_step "asdf plugin update --all" asdf plugin update --all ||
         warn "asdf plugin update --all failed"
       run_step "asdf install (retry)" asdf install ||
         warn "asdf install (retry) failed"
-      verify_pins || warn "asdf current (retry) failed"
+      verify_pins || warn "unmet pin in .tool-versions (retry)"
     fi
   else
     warn "asdf absent; skipping toolchain pins"
@@ -93,7 +96,8 @@ if [ -f package.json ]; then
   if ! run_step "corepack check" corepack --version; then
     run_step "corepack install" npm install --global corepack ||
       warn "corepack install failed"
-    run_step "asdf reshim nodejs" asdf reshim nodejs
+    run_step "asdf reshim nodejs" asdf reshim nodejs ||
+      warn "asdf reshim nodejs failed"
   fi
   # corepack enable exits ENOENT when the directory is missing
   mkdir -p "$HOME/.local/bin"
