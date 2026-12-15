@@ -57,14 +57,17 @@ home always defaults to `~/.local/state`.
   `$(git rev-parse --git-dir)/heal.lock`. The wait
   (`flock -w ${HEAL_LOCK_WAIT:-300}`), the timeout skip, and the
   unlocked-when-`flock`-is-missing semantics carry over unchanged.
-- Log: one file per run, `heal-<UTC timestamp>.log` beside the lock. The
-  header names the repo root. Each step writes its name, a timestamp, and
+- Log: one file per run, `heal-<UTC timestamp>-<pid>.log` beside the lock;
+  the pid keeps same-second starts from sharing one log. The header names
+  the repo root and is written before the lock, so a queued or skipped
+  run still leaves its trace. Each step writes its name, a timestamp, and
   its output. Keep the newest 10 logs; prune older at run start. A failed
   step prints the log path to stderr.
-- Verify: `asdf current` must resolve every `.tool-versions` pin after
-  `asdf install`. On failure, run `asdf plugin update --all`, retry
-  `asdf install` once, verify again. A second failure is a failed step.
-  A missing asdf warns once and skips.
+- Verify: `asdf current` records the readable state in the log, but its
+  exit code ignores unmet pins, so every pin is checked with `asdf where`.
+  On any unmet pin, run `asdf plugin update --all`, retry `asdf install`
+  once, verify again. A second failure is a failed step. A missing asdf
+  warns once and skips.
 - Exit 0 stands: a failed heal never breaks checkout, merge, direnv, or
   contribute.
 

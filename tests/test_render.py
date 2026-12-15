@@ -1307,6 +1307,39 @@ def test_heal_bootstraps_corepack_shims(generated):
     assert 'PATH="$HOME/.local/bin:$PATH"' in heal
 
 
+def test_heal_locks_user_state_and_logs_runs(generated):
+    """One lock per user serializes every checkout; every run leaves a log."""
+    dst, _ = generated
+    heal = (dst / ".config/git/hooks/heal.sh").read_text()
+    assert "state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/heal" in heal
+    assert "heal-$(date -u +%Y%m%dT%H%M%SZ)-$$.log" in heal
+    assert 'flock -w "${HEAL_LOCK_WAIT:-300}"' in heal
+    assert '"$state_dir/lock"' in heal
+    assert "asdf current" in heal
+    assert "asdf where" in heal
+    assert "asdf plugin update --all" in heal
+    assert "; log: $log" in heal
+    assert "$git_dir/heal.lock" not in heal
+
+
+def test_heal_is_one_file(generated):
+    """Policy, not mechanism: the authoring heal, its .jinja source, and
+    every render are one file, compared as bytes so no newline or
+    lock-logic drift hides. A hook without its exec bit is silently
+    skipped by git, so the bit is asserted on every copy."""
+    dst, _ = generated
+    rendered = (dst / ".config/git/hooks/heal.sh").read_bytes()
+    authoring = (TEMPLATE / ".config/git/hooks/heal.sh").read_bytes()
+    source = (TEMPLATE / ".config/git/hooks/heal.sh.jinja").read_bytes()
+    assert rendered == authoring == source
+    for path in (
+        dst / ".config/git/hooks/heal.sh",
+        TEMPLATE / ".config/git/hooks/heal.sh",
+        TEMPLATE / ".config/git/hooks/heal.sh.jinja",
+    ):
+        assert path.stat().st_mode & stat.S_IXUSR, f"{path.name} lost its exec bit"
+
+
 def test_gitattributes_catchall_leads(generated):
     """gitattributes lets later patterns win per attribute; the catch-all
     leading keeps the specialized eol rules effective."""
