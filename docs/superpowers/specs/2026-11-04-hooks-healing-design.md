@@ -88,6 +88,9 @@ nodejs; }`, then `corepack enable --install-directory ~/.local/bin`.
   Fresh-machine entry is direnv or `sh .config/git/hooks/heal.sh` — no
   pnpm needed to start.
 
+> The lock decision moved to user state; `2026-12-15-heal-lock-logging-design.md`
+> supersedes it.
+
 > The template diverges on one point: a generated project has no
 > lockfile on its first run, so `heal.sh` freezes only when the lockfile
 > exists and generates it otherwise. See
