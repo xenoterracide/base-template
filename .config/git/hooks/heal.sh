@@ -57,7 +57,7 @@ verify_pins() {
   while read -r tool version; do
     case $tool in '' | \#*) continue ;; esac
     asdf where "$tool" "$version" >/dev/null 2>&1 || return 1
-  done < .tool-versions
+  done <.tool-versions
   return 0
 }
 
