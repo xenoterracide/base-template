@@ -52,12 +52,14 @@ warn() {
 
 # verify_pins logs the readable state, then checks every pin directly;
 # asdf current exits 0 even when a pin is uninstalled. A line may carry
-# several versions; a final line may lack its newline.
+# several versions; a final line may lack its newline. A `system` pin
+# uses PATH binaries and has no install path, so it counts as met.
 verify_pins() {
   run_step "asdf current" asdf current
   while read -r tool versions || [ -n "$tool" ]; do
     case $tool in '' | \#*) continue ;; esac
     for version in $versions; do
+      case $version in system) continue ;; esac
       asdf where "$tool" "$version" >/dev/null 2>&1 || return 1
     done
   done <.tool-versions

@@ -1340,6 +1340,53 @@ def test_heal_is_one_file(generated):
         assert path.stat().st_mode & stat.S_IXUSR, f"{path.name} lost its exec bit"
 
 
+def test_heal_accepts_system_pins(tmp_path):
+    """A `system` pin uses PATH binaries and has no install path; asdf
+    where exits 1 for it, so the verify loop must count it met. The
+    contract is execution: a stubbed asdf records its calls, and the
+    retry arc must never fire."""
+    repo = tmp_path / "repo"
+    (repo / ".config/git/hooks").mkdir(parents=True)
+    heal = TEMPLATE / ".config/git/hooks/heal.sh"
+    (repo / ".config/git/hooks/heal.sh").write_text(heal.read_text())
+    (repo / ".tool-versions").write_text("faketool system\n")
+    subprocess.run(["git", "init", "--quiet"], cwd=repo, check=True)
+    stub = tmp_path / "bin"
+    stub.mkdir()
+    (stub / "asdf").write_text(
+        "#!/bin/sh\n"
+        'echo "asdf $*" >>"$FAKE_LOG"\n'
+        'case "$*" in\n'
+        '  "where faketool system") exit 1 ;;\n'
+        "  *) exit 0 ;;\n"
+        "esac\n"
+    )
+    (stub / "asdf").chmod(0o755)
+    calls = tmp_path / "calls.log"
+    env = {
+        **os.environ,
+        "PATH": f"{stub}:{os.environ['PATH']}",
+        "XDG_STATE_HOME": str(tmp_path / "state"),
+        "FAKE_LOG": str(calls),
+    }
+    result = subprocess.run(
+        ["sh", ".config/git/hooks/heal.sh"],
+        check=False,
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == "", result.stderr
+    made = calls.read_text()
+    assert "asdf install" in made
+    assert "asdf current" in made
+    assert "where faketool system" not in made, "system pin probed for an install path"
+    assert "plugin update" not in made, "retry arc fired for a met pin"
+
+
 def test_gitattributes_catchall_leads(generated):
     """gitattributes lets later patterns win per attribute; the catch-all
     leading keeps the specialized eol rules effective."""
