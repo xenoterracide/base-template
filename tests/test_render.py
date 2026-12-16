@@ -1365,6 +1365,9 @@ def test_heal_accepts_system_pins(tmp_path):
     calls = tmp_path / "calls.log"
     env = {
         **os.environ,
+        # CI= simulates a developer heal: the script's guard exits before
+        # the stub runs under a real CI=true, and the call log never exists.
+        "CI": "",
         "PATH": f"{stub}:{os.environ['PATH']}",
         "XDG_STATE_HOME": str(tmp_path / "state"),
         "FAKE_LOG": str(calls),
