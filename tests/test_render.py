@@ -1307,6 +1307,89 @@ def test_heal_bootstraps_corepack_shims(generated):
     assert 'PATH="$HOME/.local/bin:$PATH"' in heal
 
 
+def test_heal_locks_user_state_and_logs_runs(generated):
+    """One lock per user serializes every checkout; every run leaves a log."""
+    dst, _ = generated
+    heal = (dst / ".config/git/hooks/heal.sh").read_text()
+    assert "state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/heal" in heal
+    assert "heal-$(date -u +%Y%m%dT%H%M%SZ)-$$.log" in heal
+    assert 'flock -w "${HEAL_LOCK_WAIT:-300}"' in heal
+    assert '"$state_dir/lock"' in heal
+    assert "asdf current" in heal
+    assert "asdf where" in heal
+    assert "asdf plugin update --all" in heal
+    assert "; log: $log" in heal
+    assert "$git_dir/heal.lock" not in heal
+
+
+def test_heal_is_one_file(generated):
+    """Policy, not mechanism: the authoring heal, its .jinja source, and
+    every render are one file, compared as bytes so no newline or
+    lock-logic drift hides. A hook without its exec bit is silently
+    skipped by git, so the bit is asserted on every copy."""
+    dst, _ = generated
+    rendered = (dst / ".config/git/hooks/heal.sh").read_bytes()
+    authoring = (TEMPLATE / ".config/git/hooks/heal.sh").read_bytes()
+    source = (TEMPLATE / ".config/git/hooks/heal.sh.jinja").read_bytes()
+    assert rendered == authoring == source
+    for path in (
+        dst / ".config/git/hooks/heal.sh",
+        TEMPLATE / ".config/git/hooks/heal.sh",
+        TEMPLATE / ".config/git/hooks/heal.sh.jinja",
+    ):
+        assert path.stat().st_mode & stat.S_IXUSR, f"{path.name} lost its exec bit"
+
+
+def test_heal_accepts_system_pins(tmp_path):
+    """A `system` pin uses PATH binaries and has no install path; asdf
+    where exits 1 for it, so the verify loop must count it met. The
+    contract is execution: a stubbed asdf records its calls, and the
+    retry arc must never fire."""
+    repo = tmp_path / "repo"
+    (repo / ".config/git/hooks").mkdir(parents=True)
+    heal = TEMPLATE / ".config/git/hooks/heal.sh"
+    (repo / ".config/git/hooks/heal.sh").write_text(heal.read_text())
+    (repo / ".tool-versions").write_text("faketool system\n")
+    subprocess.run(["git", "init", "--quiet"], cwd=repo, check=True)
+    stub = tmp_path / "bin"
+    stub.mkdir()
+    (stub / "asdf").write_text(
+        "#!/bin/sh\n"
+        'echo "asdf $*" >>"$FAKE_LOG"\n'
+        'case "$*" in\n'
+        '  "where faketool system") exit 1 ;;\n'
+        "  *) exit 0 ;;\n"
+        "esac\n"
+    )
+    (stub / "asdf").chmod(0o755)
+    calls = tmp_path / "calls.log"
+    env = {
+        **os.environ,
+        # CI= simulates a developer heal: the script's guard exits before
+        # the stub runs under a real CI=true, and the call log never exists.
+        "CI": "",
+        "PATH": f"{stub}:{os.environ['PATH']}",
+        "XDG_STATE_HOME": str(tmp_path / "state"),
+        "FAKE_LOG": str(calls),
+    }
+    result = subprocess.run(
+        ["sh", ".config/git/hooks/heal.sh"],
+        check=False,
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == "", result.stderr
+    made = calls.read_text()
+    assert "asdf install" in made
+    assert "asdf current" in made
+    assert "where faketool system" not in made, "system pin probed for an install path"
+    assert "plugin update" not in made, "retry arc fired for a met pin"
+
+
 def test_gitattributes_catchall_leads(generated):
     """gitattributes lets later patterns win per attribute; the catch-all
     leading keeps the specialized eol rules effective."""
