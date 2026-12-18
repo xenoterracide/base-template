@@ -48,6 +48,7 @@ AUTHORING_ONLY_SPECS = {
     "2026-11-04-pnpm-migration-design.md",
     "2026-11-14-ruff-design.md",
     "2026-12-14-downstream-specs-design.md",
+    "2026-12-18-render-lint-design.md",
 }
 
 
