@@ -20,8 +20,9 @@ prettier and stalled ghb#702, github#342, and semver#429.
 
 - Both gates check raw render bytes before any hook heals them:
   `tests/verify.sh` and the pytest render suite.
-- HEAD renders are prettier-clean: the two live seed defects are fixed
-  at the source, matching the bytes consumer hooks already heal.
+- HEAD renders are prettier-clean: every seed defect the raw check trips
+  on is fixed at the source, matching the bytes consumer hooks already
+  heal.
 
 ## Non-goals
 
@@ -57,6 +58,11 @@ prettier and stalled ghb#702, github#342, and semver#429.
   already heal this on first commit. Hyphenated rule keys stay quoted.
 - `README.md.jinja` keeps the blank line after `## License`: the
   `{%- if license %}` trim ate it; the tag re-trims to `{% if ... -%}`.
+- The java seeds carry the same class, found by the gate on its first
+  run: a blank line after the XML declaration in five seeds, a
+  whitespace-only line in the four checkstyle configs, and five
+  over-width elements in the parent pom. All are ported to the healed
+  form; the shorter `configLocation` lines stay single-line.
 - `test_eslint_carries_the_family_metrics` pins the unquoted form.
 - This spec is authoring-only; `_exclude` lists it.
 

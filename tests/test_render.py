@@ -115,6 +115,18 @@ def test_shared_files_present(generated):
         assert (dst / rel).exists(), f"missing shared file: {rel}"
 
 
+def test_render_is_prettier_clean(generated):
+    """Raw render bytes pass the render's own prettier rules; consumers'
+    CI checks exactly these bytes, before any hook heals them."""
+    dst, _ = generated
+    result = subprocess.run(
+        ["pnpm", "exec", "prettier", "--ignore-unknown", "--check", str(dst)],
+        cwd=TEMPLATE,
+        check=False,
+    )
+    assert result.returncode == 0, "raw render fails prettier; the [warn] lines above name the files"
+
+
 def test_shared_specs_render(generated):
     dst, _ = generated
     rendered = {path.name for path in (dst / "docs/superpowers/specs").glob("*.md")}
@@ -556,7 +568,7 @@ def test_java_extra_source_roots_are_wired(generated):
         assert execution.findtext(f"{ns}phase") == "verify"
         assert execution.findtext(f"{ns}goals/{ns}goal") == "check"
         location = execution.findtext(f"{ns}configuration/{ns}configLocation")
-        assert location.endswith(f"/.config/checkstyle/{config}")
+        assert location.strip().endswith(f"/.config/checkstyle/{config}")
         directory = execution.findtext(f"{ns}configuration/{ns}sourceDirectories/{ns}sourceDirectory")
         assert directory == "${project.basedir}/" + source
 
@@ -598,7 +610,7 @@ def test_java_failsafe_runs_integration_tests(generated):
     assert it.findtext(f"{ns}configuration/{ns}outputDirectory") == (
         "${project.build.directory}/integration-test-classes"
     )
-    assert it.findtext(f"{ns}configuration/{ns}generatedTestSourcesDirectory") == (
+    assert it.findtext(f"{ns}configuration/{ns}generatedTestSourcesDirectory").strip() == (
         "${project.build.directory}/generated-test-sources/test-integration-annotations"
     )
     roots = it.findall(f"{ns}configuration/{ns}compileSourceRoots/{ns}compileSourceRoot")
@@ -757,7 +769,7 @@ def test_java_analyzes_dependencies_at_verify(generated):
     assert [g.text for g in execution.findall(f"{ns}goals/{ns}goal")] == ["analyze-only"]
     assert execution.findtext(f"{ns}configuration/{ns}failOnWarning") == "true"
     ignores = [
-        e.text
+        e.text.strip()
         for e in execution.findall(
             f"{ns}configuration/{ns}ignoredUnusedDeclaredDependencies/{ns}ignoredUnusedDeclaredDependency"
         )
@@ -978,7 +990,7 @@ def test_eslint_carries_the_family_metrics(generated):
         pytest.skip()
     text = (dst / "eslint.config.cts").read_text()
     metrics = {
-        "complexity": r'"complexity": \["error", 10\]',
+        "complexity": r'complexity: \["error", 10\]',
         "max-classes-per-file": r'"max-classes-per-file": "error"',
         "max-depth": r'"max-depth": \["error", 3\]',
         "max-lines": r'"max-lines": "error"',

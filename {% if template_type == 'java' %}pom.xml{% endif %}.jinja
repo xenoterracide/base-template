@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-
 <!--
 SPDX-FileCopyrightText: 2014-2026 Caleb Cushing
 
@@ -318,7 +317,9 @@ SPDX-License-Identifier: CC0-1.0
             </goals>
             <configuration>
               <outputDirectory>${project.build.directory}/test-whitebox-classes</outputDirectory>
-              <generatedTestSourcesDirectory>${project.build.directory}/generated-test-sources/test-whitebox-annotations</generatedTestSourcesDirectory>
+              <generatedTestSourcesDirectory>
+                ${project.build.directory}/generated-test-sources/test-whitebox-annotations
+              </generatedTestSourcesDirectory>
               <compileSourceRoots>
                 <compileSourceRoot>${project.basedir}/src/test-whitebox/java</compileSourceRoot>
               </compileSourceRoots>
@@ -332,7 +333,9 @@ SPDX-License-Identifier: CC0-1.0
             </goals>
             <configuration>
               <outputDirectory>${project.build.directory}/integration-test-classes</outputDirectory>
-              <generatedTestSourcesDirectory>${project.build.directory}/generated-test-sources/test-integration-annotations</generatedTestSourcesDirectory>
+              <generatedTestSourcesDirectory>
+                ${project.build.directory}/generated-test-sources/test-integration-annotations
+              </generatedTestSourcesDirectory>
               <compileSourceRoots>
                 <compileSourceRoot>${project.basedir}/src/testIntegration/java</compileSourceRoot>
               </compileSourceRoots>
@@ -494,7 +497,9 @@ SPDX-License-Identifier: CC0-1.0
               <goal>check</goal>
             </goals>
             <configuration>
-              <configLocation>${maven.multiModuleProjectDirectory}/.config/checkstyle/testIntegration.xml</configLocation>
+              <configLocation>
+                ${maven.multiModuleProjectDirectory}/.config/checkstyle/testIntegration.xml
+              </configLocation>
               <sourceDirectories>
                 <sourceDirectory>${project.basedir}/src/testIntegration/java</sourceDirectory>
               </sourceDirectories>
@@ -518,8 +523,12 @@ SPDX-License-Identifier: CC0-1.0
                 and the skeleton has no parameterized test; extend this list
                 with combine.children="append" or the baked seed is lost -->
               <ignoredUnusedDeclaredDependencies>
-                <ignoredUnusedDeclaredDependency>org.junit.jupiter:junit-jupiter-params</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>org.junit.jupiter:junit-jupiter-engine</ignoredUnusedDeclaredDependency>
+                <ignoredUnusedDeclaredDependency>
+                  org.junit.jupiter:junit-jupiter-params
+                </ignoredUnusedDeclaredDependency>
+                <ignoredUnusedDeclaredDependency>
+                  org.junit.jupiter:junit-jupiter-engine
+                </ignoredUnusedDeclaredDependency>
               </ignoredUnusedDeclaredDependencies>
             </configuration>
           </execution>
