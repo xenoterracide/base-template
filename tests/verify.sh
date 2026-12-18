@@ -36,6 +36,11 @@ echo "Installing dependencies..."
 pnpm install --reporter=silent
 uv sync --quiet
 
+# raw bytes: the pre-commit hook's prettier --write heals formatting,
+# so the check must run before the commit rewrites the render
+echo "Running prettier check..."
+pnpm lint:prettier
+
 # reuse needs a committed tree to honor nested ignored dirs (git 2.56
 # drops them from ls-files --ignored when untracked siblings exist)
 echo "Committing the render (the pre-commit hook annotates and seeds LICENSES)..."
@@ -45,9 +50,6 @@ git init --quiet
 git add -A
 CI='' sh .config/git/hooks/pre-commit
 git -c user.name=verify -c user.email=verify@localhost commit -qm "verify render"
-
-echo "Running prettier check..."
-pnpm lint:prettier
 
 echo "Running reuse lint..."
 pnpm lint:reuse
