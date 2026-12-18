@@ -1718,7 +1718,7 @@ def test_lint_is_the_pre_push_set(generated):
         assert "lint:maven" not in scripts
     # reuse lint lives in its own script; lint composes it. The download
     # belongs to pre-commit, which seeds and stages LICENSES.
-    assert scripts["lint:reuse"] == "pnpm reuse lint"
+    assert scripts["lint:reuse"] == "pnpm reuse lint --quiet"
 
 
 def test_authoring_lint_matches_the_config_variant(generated):
@@ -1734,7 +1734,7 @@ def test_authoring_lint_matches_the_config_variant(generated):
     rendered = json.loads((dst / "package.json").read_text())["scripts"]
     assert rendered["lint"] == authoring["lint"].replace("pnpm lint:ruff && ", "")
     assert authoring["lint:shellcheck"] == rendered["lint:shellcheck"]
-    assert authoring["lint:reuse"] == rendered["lint:reuse"] == "pnpm reuse lint"
+    assert authoring["lint:reuse"] == rendered["lint:reuse"] == "pnpm reuse lint --quiet"
     assert authoring["lint:ruff"] == (
         "uv run --frozen --group dev ruff check . && uv run --frozen --group dev ruff format --check ."
     )
