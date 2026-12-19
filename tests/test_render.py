@@ -291,6 +291,22 @@ def test_readme_uses_docs_license_answer(tmp_path):
     assert "CC-BY-NC-SA-4.0" not in readme
 
 
+@pytest.mark.parametrize(
+    "license",
+    ["GPL-3.0-or-later", "Apache-2.0", "MIT", "CC0-1.0"],
+)
+def test_non_default_license_renders_prettier_clean(tmp_path, license):
+    """The README's non-PolyForm branch renders prettier-clean too."""
+    answers = {**ANSWERS["config"], "license": license}
+    dst = copy_template(tmp_path, answers)
+    result = subprocess.run(
+        ["pnpm", "exec", "prettier", "--ignore-unknown", "--check", str(dst)],
+        cwd=TEMPLATE,
+        check=False,
+    )
+    assert result.returncode == 0, f"{license} render fails prettier"
+
+
 @pytest.mark.parametrize("variant", ["java", "typescript", "config"])
 def test_readme_answers_have_defaults(tmp_path, variant):
     omitted = ("project_purpose", "project_usage", "project_kind", "docs_license", "docs_license_url")

@@ -34,7 +34,8 @@ prettier and stalled ghb#702, github#342, and semver#429.
 
 1. **Raw checks in both gates, plus seed fixes.** Chosen. The deep gate
    becomes honest and the fast gate catches the class on every PR and
-   locally. Cost: none beyond the two seed fixes the raw check demands.
+   locally. Cost: the seed fixes the raw check demands; Decisions records
+   what they turned out to be.
 2. **Reorder verify.sh only.** Rejected. The three-variant matrix is
    slow feedback; the pytest job already renders once per session.
 3. **`proseWrap: always`.** Rejected. It re-flows every markdown file in
