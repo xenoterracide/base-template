@@ -48,6 +48,7 @@ AUTHORING_ONLY_SPECS = {
     "2026-11-04-pnpm-migration-design.md",
     "2026-11-14-ruff-design.md",
     "2026-12-14-downstream-specs-design.md",
+    "2026-12-18-render-lint-design.md",
 }
 
 
@@ -112,6 +113,18 @@ def test_shared_files_present(generated):
     dst, _ = generated
     for rel in SHARED_FILES:
         assert (dst / rel).exists(), f"missing shared file: {rel}"
+
+
+def test_render_is_prettier_clean(generated):
+    """Raw render bytes pass the render's own prettier rules; consumers'
+    CI checks exactly these bytes, before any hook heals them."""
+    dst, _ = generated
+    result = subprocess.run(
+        ["pnpm", "exec", "prettier", "--ignore-unknown", "--check", str(dst)],
+        cwd=TEMPLATE,
+        check=False,
+    )
+    assert result.returncode == 0, "raw render fails prettier; the [warn] lines above name the files"
 
 
 def test_shared_specs_render(generated):
@@ -276,6 +289,22 @@ def test_readme_uses_docs_license_answer(tmp_path):
     assert "SPDX-License" + "-Identifier: MIT" in readme
     assert "Documentation: [MIT](https://opensource.org/licenses/MIT)" in readme
     assert "CC-BY-NC-SA-4.0" not in readme
+
+
+@pytest.mark.parametrize(
+    "license",
+    ["GPL-3.0-or-later", "Apache-2.0", "MIT", "CC0-1.0"],
+)
+def test_non_default_license_renders_prettier_clean(tmp_path, license):
+    """The README's non-PolyForm branch renders prettier-clean too."""
+    answers = {**ANSWERS["config"], "license": license}
+    dst = copy_template(tmp_path, answers)
+    result = subprocess.run(
+        ["pnpm", "exec", "prettier", "--ignore-unknown", "--check", str(dst)],
+        cwd=TEMPLATE,
+        check=False,
+    )
+    assert result.returncode == 0, f"{license} render fails prettier"
 
 
 @pytest.mark.parametrize("variant", ["java", "typescript", "config"])
@@ -555,7 +584,7 @@ def test_java_extra_source_roots_are_wired(generated):
         assert execution.findtext(f"{ns}phase") == "verify"
         assert execution.findtext(f"{ns}goals/{ns}goal") == "check"
         location = execution.findtext(f"{ns}configuration/{ns}configLocation")
-        assert location.endswith(f"/.config/checkstyle/{config}")
+        assert location.strip().endswith(f"/.config/checkstyle/{config}")
         directory = execution.findtext(f"{ns}configuration/{ns}sourceDirectories/{ns}sourceDirectory")
         assert directory == "${project.basedir}/" + source
 
@@ -597,7 +626,7 @@ def test_java_failsafe_runs_integration_tests(generated):
     assert it.findtext(f"{ns}configuration/{ns}outputDirectory") == (
         "${project.build.directory}/integration-test-classes"
     )
-    assert it.findtext(f"{ns}configuration/{ns}generatedTestSourcesDirectory") == (
+    assert it.findtext(f"{ns}configuration/{ns}generatedTestSourcesDirectory").strip() == (
         "${project.build.directory}/generated-test-sources/test-integration-annotations"
     )
     roots = it.findall(f"{ns}configuration/{ns}compileSourceRoots/{ns}compileSourceRoot")
@@ -756,7 +785,7 @@ def test_java_analyzes_dependencies_at_verify(generated):
     assert [g.text for g in execution.findall(f"{ns}goals/{ns}goal")] == ["analyze-only"]
     assert execution.findtext(f"{ns}configuration/{ns}failOnWarning") == "true"
     ignores = [
-        e.text
+        e.text.strip()
         for e in execution.findall(
             f"{ns}configuration/{ns}ignoredUnusedDeclaredDependencies/{ns}ignoredUnusedDeclaredDependency"
         )
@@ -977,7 +1006,7 @@ def test_eslint_carries_the_family_metrics(generated):
         pytest.skip()
     text = (dst / "eslint.config.cts").read_text()
     metrics = {
-        "complexity": r'"complexity": \["error", 10\]',
+        "complexity": r'complexity: \["error", 10\]',
         "max-classes-per-file": r'"max-classes-per-file": "error"',
         "max-depth": r'"max-depth": \["error", 3\]',
         "max-lines": r'"max-lines": "error"',
