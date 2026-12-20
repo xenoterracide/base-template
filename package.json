@@ -1,6 +1,6 @@
 {
   "name": "@xenoterracide/share",
-  "packageManager": "pnpm@12.30.0",
+  "packageManager": "pnpm@12.30.1",
   "private": true,
   "license": "MIT",
   "devDependencies": {
