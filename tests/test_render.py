@@ -1009,8 +1009,8 @@ def test_eslint_carries_the_family_metrics(generated):
         "complexity": r'complexity: \["error", 10\]',
         "max-classes-per-file": r'"max-classes-per-file": "error"',
         "max-depth": r'"max-depth": \["error", 3\]',
-        "max-lines": r'"max-lines": "error"',
-        "max-lines-per-function": r'"max-lines-per-function": \["error", \{ max: 25 \}\]',
+        "max-lines": r'"max-lines": \["error", \{ skipBlankLines: true, skipComments: true \}\]',
+        "max-lines-per-function": r'"max-lines-per-function": \["error", \{ max: 25, skipBlankLines: true, skipComments: true \}\]',
         "max-statements": r'"max-statements": \["error", 20, \{ ignoreTopLevelFunctions: false \}\]',
     }
     for rule, pattern in metrics.items():
