@@ -67,7 +67,10 @@ SPDX-License-Identifier: CC0-1.0
     <module name="ClassDataAbstractionCoupling" />
     <module name="ClassFanOutComplexity" />
     <module name="CyclomaticComplexity" />
-    <module name="JavaNCSS" />
+    <module name="JavaNCSS">
+      <property name="classMaximum" value="300" />
+      <property name="fileMaximum" value="300" />
+    </module>
     <module name="NPathComplexity" />
 
     <!-- Checks for Size Violations https://checkstyle.org/checks/sizes/ -->
@@ -79,7 +82,9 @@ SPDX-License-Identifier: CC0-1.0
       <property name="max" value="20" />
     </module>
     <module name="MethodCount" />
-    <module name="MethodLength" />
+    <module name="MethodLength">
+      <property name="countEmpty" value="false" />
+    </module>
     <module name="OuterTypeNumber" />
     <module name="ParameterNumber" />
 
@@ -201,8 +206,6 @@ SPDX-License-Identifier: CC0-1.0
   <!-- <module name="JavadocPackage"/> -->
 
   <!-- Miscellaneous https://checkstyle.org/checks/misc/ -->
-  <!-- use method count for SRP instead -->
-  <module name="FileLength" />
   <module name="LineLength">
     <property name="max" value="120" />
     <property name="fileExtensions" value="java" />

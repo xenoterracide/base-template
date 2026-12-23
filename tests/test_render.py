@@ -919,8 +919,12 @@ def test_checkstyle_carries_the_family_maxima(generated):
             if m.get("name") == name
         ]
 
-    main = ET.parse(dst / ".config/checkstyle/main.xml").getroot()
-    test = ET.parse(dst / ".config/checkstyle/test.xml").getroot()
+    profiles = {
+        name: ET.parse(dst / f".config/checkstyle/{name}.xml").getroot()
+        for name in ("main", "test", "testFixtures", "testIntegration")
+    }
+    main = profiles["main"]
+    test = profiles["test"]
     # filters do not cross TreeWalker boundaries; every walker carries one
     for walker in (m for m in main.iter("module") if m.get("name") == "TreeWalker"):
         assert any(c.get("name") == "SuppressionCommentFilter" for c in walker.iter("module")), (
@@ -937,6 +941,16 @@ def test_checkstyle_carries_the_family_maxima(generated):
     ]
     assert props(test, "ExecutableStatementCount") == [{"max": "100"}]
     assert props(test, "LambdaBodyLength") == [{"max": "20"}]
+    for name, tree in profiles.items():
+        assert props(tree, "RequireThis") == [{}], f"{name}: RequireThis must validate overlaps only"
+        methods = props(tree, "MethodLength")
+        assert len(methods) == 1 and methods[0].get("countEmpty") == "false", (
+            f"{name}: MethodLength counts blank and comment lines"
+        )
+        assert props(tree, "FileLength") == [], f"{name}: FileLength counts blank and comment lines"
+        assert props(tree, "JavaNCSS") == [{"classMaximum": "300", "fileMaximum": "300"}], name
+    assert props(main, "MethodLength") == [{"max": "25", "countEmpty": "false"}]
+    assert props(profiles["testFixtures"], "MethodLength") == [{"max": "25", "countEmpty": "false"}]
 
 
 def test_spotbugs_excludes_are_scoped(generated):
