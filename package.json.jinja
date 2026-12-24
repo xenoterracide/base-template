@@ -26,7 +26,7 @@
   "scripts": {
     "check": "{% if template_type == 'typescript' %}pnpm lint:eslint && pnpm lint:prettier && pnpm lint:shellcheck && pnpm typecheck && pnpm test{% else %}pnpm lint{% endif %}",
     "contribute": "sh .config/git/hooks/heal.sh",
-    "lint:prettier": "prettier --ignore-unknown --cache --check '**'",
+    "lint:prettier": "prettier --ignore-unknown --cache --check --log-level warn '**'",
     "lint:reuse": "pnpm reuse lint --quiet",
     "lint:shellcheck": "git ls-files -z -- '*.sh' '.envrc' ':(glob)**/git/hooks/*' | xargs -0 shellcheck",
     "precontribute": "npm run setup:corepack",
