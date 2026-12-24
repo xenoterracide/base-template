@@ -135,7 +135,10 @@ SPDX-License-Identifier: CC0-1.0
       <property name="countEmpty" value="false" />
     </module>
     <module name="OuterTypeNumber" />
-    <module name="ParameterNumber" />
+    <!-- 3 matches @typescript-eslint/max-params; common guidance allows 4 -->
+    <module name="ParameterNumber">
+      <property name="max" value="3" />
+    </module>
 
     <!-- whitespace https://checkstyle.org/checks/whitespace/ -->
     <module name="OperatorWrap">
