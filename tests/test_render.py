@@ -1511,6 +1511,35 @@ def test_reuse_lint(tmp_path, variant):
         check=False,
     )
     assert result.returncode == 0, f"reuse lint failed:\n{result.stdout}\n{result.stderr}"
+    # Success stays quiet: only pnpm's command echoes, no reuse summary.
+    result = subprocess.run(
+        ["pnpm", "lint:reuse"],
+        cwd=dst,
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "# SUMMARY" not in result.stdout + result.stderr
+    # --quiet hides errors too; lint:reuse must rerun with --lines, the
+    # tiktoken-cheapest error format, so the failing file reaches the
+    # developer without the plain or JSON banners.
+    (dst / "unlicensed.md").write_text("missing header\n")
+    result = subprocess.run(
+        ["pnpm", "lint:reuse"],
+        cwd=dst,
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
+    assert result.returncode != 0
+    output = result.stdout + result.stderr
+    assert "unlicensed.md: no license identifier" in output
+    assert "unlicensed.md: no copyright notice" in output
+    assert "# SUMMARY" not in output
+    assert "# RECOMMENDATIONS" not in output
 
 
 def test_copier_runs_no_tasks():
@@ -1761,7 +1790,7 @@ def test_lint_is_the_pre_push_set(generated):
         assert "lint:maven" not in scripts
     # reuse lint lives in its own script; lint composes it. The download
     # belongs to pre-commit, which seeds and stages LICENSES.
-    assert scripts["lint:reuse"] == "pnpm reuse lint --quiet"
+    assert scripts["lint:reuse"] == "pnpm reuse lint --quiet || pnpm reuse lint --lines"
 
 
 def test_authoring_lint_matches_the_config_variant(generated):
@@ -1777,7 +1806,7 @@ def test_authoring_lint_matches_the_config_variant(generated):
     rendered = json.loads((dst / "package.json").read_text())["scripts"]
     assert rendered["lint"] == authoring["lint"].replace("pnpm lint:ruff && ", "")
     assert authoring["lint:shellcheck"] == rendered["lint:shellcheck"]
-    assert authoring["lint:reuse"] == rendered["lint:reuse"] == "pnpm reuse lint --quiet"
+    assert authoring["lint:reuse"] == rendered["lint:reuse"] == "pnpm reuse lint --quiet || pnpm reuse lint --lines"
     assert authoring["lint:ruff"] == (
         "uv run --frozen --group dev ruff check . && uv run --frozen --group dev ruff format --check ."
     )
