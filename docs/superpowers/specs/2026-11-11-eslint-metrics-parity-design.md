@@ -34,9 +34,10 @@ the precedent.
 | NPathComplexity (200)                       | `sonarjs/cognitive-complexity`  | `"error"` — nothing implements NPath for JS; cognitive complexity is Sonar's replacement, `15` its documented default. The 200 has no translation                                                                                                 |
 | BooleanExpressionComplexity (3)             | `sonarjs/expression-complexity` | `["error", { max: 3 }]` — the family's number in the object form the rule's schema requires; eslint 10's config validator rejects the bare number, and the typescript e2e proved it                                                               |
 
-ParameterNumber is covered already: `@typescript-eslint/max-params` (3),
-matching the family's 3. Common style guidance allows 4; we stay at 3 so
-Java and TypeScript enforce the same cap.
+ParameterNumber is explicitly capped at 3, matching
+`@typescript-eslint/max-params`'s default. Common style guidance allows 4,
+but we keep 3 so Java and TypeScript enforce the same cap. Record components
+stay unchecked so records can carry parameter objects without a header cap.
 
 ## Non-goals
 
