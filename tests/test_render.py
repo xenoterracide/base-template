@@ -1511,8 +1511,20 @@ def test_reuse_lint(tmp_path, variant):
         check=False,
     )
     assert result.returncode == 0, f"reuse lint failed:\n{result.stdout}\n{result.stderr}"
-    # --quiet hides errors too; lint:reuse must rerun with --lines so the
-    # failing file reaches the developer.
+    # Success stays quiet: only pnpm's command echoes, no reuse summary.
+    result = subprocess.run(
+        ["pnpm", "lint:reuse"],
+        cwd=dst,
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "# SUMMARY" not in result.stdout + result.stderr
+    # --quiet hides errors too; lint:reuse must rerun with --lines, the
+    # tiktoken-cheapest error format, so the failing file reaches the
+    # developer without the plain or JSON banners.
     (dst / "unlicensed.md").write_text("missing header\n")
     result = subprocess.run(
         ["pnpm", "lint:reuse"],
@@ -1526,6 +1538,8 @@ def test_reuse_lint(tmp_path, variant):
     output = result.stdout + result.stderr
     assert "unlicensed.md: no license identifier" in output
     assert "unlicensed.md: no copyright notice" in output
+    assert "# SUMMARY" not in output
+    assert "# RECOMMENDATIONS" not in output
 
 
 def test_copier_runs_no_tasks():
