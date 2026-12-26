@@ -948,7 +948,9 @@ def test_checkstyle_carries_the_family_maxima(generated):
             f"{name}: MethodLength counts blank and comment lines"
         )
         assert props(tree, "FileLength") == [], f"{name}: FileLength counts blank and comment lines"
-        assert props(tree, "JavaNCSS") == [{"classMaximum": "300", "fileMaximum": "300"}], name
+        assert props(tree, "JavaNCSS") == [
+            {"classMaximum": "200" if name == "main" else "300", "fileMaximum": "300"}
+        ], name
     assert props(main, "MethodLength") == [{"max": "25", "countEmpty": "false"}]
     assert props(profiles["testFixtures"], "MethodLength") == [{"max": "25", "countEmpty": "false"}]
 
