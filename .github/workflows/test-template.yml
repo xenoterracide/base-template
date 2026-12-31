@@ -44,6 +44,6 @@ jobs:
       fail-fast: false
       matrix:
         variant: [java, typescript, config]
-    uses: xenoterracide/github/.github/workflows/copier.yml@94b67449fc788e5c919680df100075e92fa446f1 # develop
+    uses: xenoterracide/github/.github/workflows/copier.yml@d4586f3805571ed067f033169453a14d71b75465 # develop
     with:
       variant: ${{ matrix.variant }}
