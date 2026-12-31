@@ -1592,7 +1592,8 @@ def test_reuse_lint(tmp_path, variant):
     assert "unlicensed.md: no copyright notice" in output
     assert "# SUMMARY" not in output
     assert "# RECOMMENDATIONS" not in output
-    assert not re.search(r"^\$ ", output, re.MULTILINE), "failure echoed pnpm scripts"
+    assert not re.search(r"^\$ ", result.stdout, re.MULTILINE), "failure echoed pnpm scripts on stdout"
+    assert not re.search(r"^\$ ", result.stderr, re.MULTILINE), "failure echoed pnpm scripts on stderr"
 
 
 def test_copier_runs_no_tasks():
