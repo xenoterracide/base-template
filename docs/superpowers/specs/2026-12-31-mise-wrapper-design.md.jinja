@@ -71,8 +71,13 @@ Later migrations must reuse this pattern instead of inventing local variants.
 - During adoption, compare `.tool-versions` with `mise.toml`. Stop on a
   mismatch until the consumer owner chooses the intended pin. Never resolve a
   conflict by silently selecting either file.
-- The current `ghb` and `base-template` pins match. Its canary needs no tool
-  version change.
+- Use a manually opened Copier update PR for each consumer's first adoption.
+  Keep automerge disabled. Record every compared pin and its resolution in the
+  PR body. Copier cannot supply this gate because matching incoming files
+  produce no conflict against a skipped `.tool-versions`.
+- The current wrapper-managed `ghb` and `base-template` pins match. Its canary
+  needs no wrapper-managed version change. `packageManager` follows its existing
+  update path.
 - Generate the initial `mise.lock` in `base-template` with the pinned wrapper.
   Commit it as template source. Copier delivers it without trusted tasks or
   manual consumer edits.
@@ -120,14 +125,17 @@ their current consumers unchanged.
 ### Renovate
 
 - Use Renovate's native mise manager. Do not add a custom regex manager.
-- Give native mise updates the existing branch and automerge policy.
-- Set `minimum_release_age = "3d"` in `mise.toml`. This retains the three-day
-  supply-chain cooldown when mise resolves tool artifacts.
-- Let Renovate refresh `mise.lock` in safe mode. Do not enable trusted template
-  tasks or arbitrary lock-update commands.
-- Renovate lock maintenance does not inherit Renovate's release-age setting.
-  The mise setting guards that path. Normal version updates also retain the
-  repository's existing Renovate release-age rule.
+- Keep exact upstream release versions in `mise.toml`. Native Renovate
+  version-update PRs advance those pins and refresh `mise.lock` in safe mode.
+- Apply the existing three-day release-age, branch, and green-check automerge
+  policy to native mise version updates, including major releases.
+- Disable lock-file maintenance for mise only. It cannot advance exact pins.
+  Keep every other manager's lock-maintenance behavior unchanged.
+- Set `minimum_release_age = "3d"` in `mise.toml` for non-exact and transitive
+  resolution. Mise excludes exact pins and versions already in `mise.lock` from
+  this filter. Renovate's release-age rule, not this mise setting, gates the
+  exact-pin updates in this design.
+- Do not enable trusted template tasks or arbitrary lock-update commands.
 
 ### Rollout
 
@@ -135,9 +143,11 @@ their current consumers unchanged.
 2. In `base-template`, add the TypeScript wrapper files, lock contract, and
    `check` task. Point only the staged TypeScript caller at `mise.yml` by its
    full commit SHA. Keep the Java caller on `maven.yml`.
-3. Release `base-template` and update `ghb` through Copier. Resolve only
-   consumer-owned pin reconciliation and ordinary template conflicts. Never
-   backport handwritten generated behavior from `ghb` into the template.
+3. Release `base-template`. Manually open the `ghb` Copier update PR with
+   automerge disabled. Record every pin comparison and resolution in its body.
+   Resolve only consumer-owned pin reconciliation and ordinary template
+   conflicts. Never backport handwritten generated behavior from `ghb` into the
+   template.
 4. Consider more developer tools and repositories only after `ghb` passes its
    local and required CI checks.
 
@@ -156,12 +166,19 @@ replacement or removal in that design instead of hiding it in XTC-208.
 
 - Render tests assert the TypeScript wrapper, executable mode, tool pins,
   platform lock entries, and `.mise/` ignore rule.
-- Update tests assert Copier preserves existing `.tool-versions` and
-  `mise.lock` files. Copier configuration contains no trusted tasks.
+- Update tests start an existing consumer without `mise.lock`. Assert Copier
+  seeds the committed template lock without tasks or manual edits. Other
+  fixtures assert Copier preserves existing `.tool-versions` and `mise.lock`.
+  Copier configuration contains no trusted tasks.
+- Rehearse first adoption with a mismatched consumer pin. The manually opened
+  PR must keep automerge disabled and wait for an owner-recorded resolution.
 - On a clean Linux x86_64 checkout, `command -v mise`, `command -v asdf`, and
   `command -v direnv` fail. No directory activation is available.
 - In that checkout, `./bin/mise lock --check`,
   `./bin/mise install --locked`, and `./bin/mise run check` succeed.
+- Change one `mise.toml` pin without refreshing the lock in a disposable
+  fixture. Assert both `./bin/mise lock --check` and
+  `./bin/mise install --locked` fail.
 - The `check` output shows the existing ESLint, Prettier, Shellcheck,
   typecheck, and Vitest commands. Assert at least one passing Vitest file and
   one passing test. A no-op task does not pass.
@@ -170,10 +187,15 @@ replacement or removal in that design instead of hiding it in XTC-208.
 - Assert the staged TypeScript workflow uses the full `mise.yml` commit SHA.
   Assert the Java workflow and existing reusable-workflow callers stay
   unchanged.
+- Run a native-manager Renovate fixture in safe mode with an aged exact-pin
+  release. Assert the version update changes both `mise.toml` and `mise.lock`.
+  Assert the configuration retains the three-day cooldown and green-check
+  automerge for majors, disables mise lock maintenance, and leaves other lock
+  maintenance unchanged.
 - Update `ghb` exclusively through Copier. Repeat the fresh-clone acceptance
   there and inspect local and CI logs for real Vitest execution.
-- Documentation covers first-use bootstrap, wrapper upgrades, tool lock
-  updates, supported platforms, and pin-conflict resolution.
+- Documentation covers first-use bootstrap, wrapper upgrades, exact-release
+  and lock updates, supported platforms, and manual pin-conflict resolution.
 
 ## Consumer impact
 
