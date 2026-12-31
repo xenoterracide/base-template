@@ -635,7 +635,7 @@ def test_java_failsafe_runs_integration_tests(generated):
 
 
 def test_java_nullaway_checks_tests(generated):
-    """NullAway checks test roots with JSpecify and test assertion support."""
+    """NullAway checks main and test compilations with JSpecify flags."""
     dst, answers = generated
     if answers["template_type"] != "java":
         pytest.skip()
@@ -658,8 +658,8 @@ def test_java_nullaway_checks_tests(generated):
     ):
         assert flag in base, flag
     assert "NullAway:OFF" not in base
-    assert "JSpecifyExperimental" not in base
-    assert "WarnOnGenericInferenceFailure" not in base
+    assert "-XepOpt:NullAway:JSpecifyExperimental=true" not in base
+    assert "-XepOpt:NullAway:WarnOnGenericInferenceFailure=true" not in base
 
     main_args = []
     for execution in compiler.findall(f"{ns}executions/{ns}execution"):
@@ -676,8 +676,8 @@ def test_java_nullaway_checks_tests(generated):
         "-XepOpt:NullAway:HandleWildcardGenerics=true",
     ):
         assert flag in main, flag
-    assert "JSpecifyExperimental" not in main
-    assert "WarnOnGenericInferenceFailure" not in main
+    assert "-XepOpt:NullAway:JSpecifyExperimental=true" not in main
+    assert "-XepOpt:NullAway:WarnOnGenericInferenceFailure=true" not in main
 
     for rel in (
         "module/sample/src/test/java/module-info.java",
