@@ -2,8 +2,11 @@
 //
 // SPDX-License-Identifier: PolyForm-Small-Business-1.0.0 OR PolyForm-Noncommercial-1.0.0
 
-module {{ java_package }}.blackbox {
+import org.jspecify.annotations.NullMarked;
+
+@NullMarked module {{ java_package }}.blackbox {
   requires {{ java_package }};
+  requires static org.jspecify;
   requires org.junit.jupiter.api;
   requires org.assertj.core;
   opens {{ java_package }}.blackbox to org.junit.platform.commons;
