@@ -36,7 +36,8 @@ lint:shellcheck && pnpm lint:reuse`. It extends its own template the
   python extras (copier, pyyaml, pytest, ruff): verify.sh renders
   through the dev-group copier.
 - lint:ruff:
-  `uv run --frozen --group dev ruff check . && uv run --frozen --group dev ruff format --check .`
+  `uv run --frozen --group dev ruff check --quiet . && uv run --frozen --group dev ruff format --check --quiet .`
+  `--quiet` drops the success banners and keeps diagnostics.
 - `[tool.ruff]` in the authoring pyproject: `line-length = 120`
   (prettier parity; ruff defaults to black's 88) and
   `include = ["*.py", "**/*.py"]` — 0.17 also formats markdown and
