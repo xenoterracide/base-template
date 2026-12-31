@@ -1562,7 +1562,7 @@ def test_reuse_lint(tmp_path, variant):
         check=False,
     )
     assert result.returncode == 0, f"reuse lint failed:\n{result.stdout}\n{result.stderr}"
-    # Success stays quiet: only pnpm's command echoes, no reuse summary.
+    # Success stays quiet: no pnpm command echoes or reuse summary.
     result = subprocess.run(
         ["pnpm", "lint:reuse"],
         cwd=dst,
@@ -1572,7 +1572,8 @@ def test_reuse_lint(tmp_path, variant):
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "# SUMMARY" not in result.stdout + result.stderr
+    assert result.stdout == "", "quiet success wrote output"
+    assert not re.search(r"^\$ ", result.stderr, re.MULTILINE), "quiet success echoed commands"
     # --quiet hides errors too; lint:reuse must rerun with --lines, the
     # tiktoken-cheapest error format, so the failing file reaches the
     # developer without the plain or JSON banners.
@@ -1591,6 +1592,8 @@ def test_reuse_lint(tmp_path, variant):
     assert "unlicensed.md: no copyright notice" in output
     assert "# SUMMARY" not in output
     assert "# RECOMMENDATIONS" not in output
+    assert not re.search(r"^\$ ", result.stdout, re.MULTILINE), "failure echoed pnpm scripts on stdout"
+    assert not re.search(r"^\$ ", result.stderr, re.MULTILINE), "failure echoed pnpm scripts on stderr"
 
 
 def test_copier_runs_no_tasks():
@@ -1736,6 +1739,19 @@ def test_pnpm_release_age_hardening_matches_the_authoring_copy(generated):
         assert "minimumReleaseAgeExclude:" not in content, f"a recorded bypass disarms the gate in the {label} copy"
 
 
+def test_pnpm_reporter_is_silent(generated):
+    """pnpm echoes every script line by default. Workspace config reaches
+    nested pnpm calls, so pre-push prints diagnostics only."""
+    dst, _ = generated
+    for label, content in (
+        ("rendered", (dst / "pnpm-workspace.yaml").read_text()),
+        ("authoring", (TEMPLATE / "pnpm-workspace.yaml").read_text()),
+    ):
+        assert re.search(r"^reporter: silent$", content, re.MULTILINE), (
+            f"pnpm script echoes stay on in the {label} copy"
+        )
+
+
 def test_renovate_configs_pass_the_renovate_validator(generated):
     """Renovate halts every PR in a repo whose config it rejects. The
     validate-renovate job checks the authoring copy, so this covers the
@@ -1859,7 +1875,7 @@ def test_authoring_lint_matches_the_config_variant(generated):
     assert authoring["lint:shellcheck"] == rendered["lint:shellcheck"]
     assert authoring["lint:reuse"] == rendered["lint:reuse"] == "pnpm reuse lint --quiet || pnpm reuse lint --lines"
     assert authoring["lint:ruff"] == (
-        "uv run --frozen --group dev ruff check . && uv run --frozen --group dev ruff format --check ."
+        "uv run --frozen --group dev ruff check --quiet . && uv run --frozen --group dev ruff format --check --quiet ."
     )
     assert "lint:ruff" not in rendered
 
