@@ -999,6 +999,7 @@ def test_checkstyle_carries_the_family_maxima(generated):
         assert props(tree, "JavaNCSS") == [
             {"classMaximum": "200" if name == "main" else "300", "fileMaximum": "300"}
         ], name
+        assert props(tree, "ParameterNumber") == [{"max": "3", "tokens": "METHOD_DEF"}], name
     assert props(main, "MethodLength") == [{"max": "25", "countEmpty": "false"}]
     assert props(profiles["testFixtures"], "MethodLength") == [{"max": "25", "countEmpty": "false"}]
 
