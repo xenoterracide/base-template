@@ -633,14 +633,51 @@ def test_java_failsafe_runs_integration_tests(generated):
     assert [r.text for r in roots] == ["${project.basedir}/src/testIntegration/java"]
     assert it.findtext(f"{ns}configuration/{ns}useModulePath") is None
 
-    compiler_plugin = plugins("build/pluginManagement/plugins")["maven-compiler-plugin"]
-    args = [a.text for a in compiler_plugin.findall(f"{ns}configuration/{ns}compilerArgs/{ns}arg")]
-    assert any("NullAway:OFF" in a for a in args)
+
+def test_java_nullaway_checks_tests(generated):
+    """NullAway checks test roots with JSpecify and test assertion support."""
+    dst, answers = generated
+    if answers["template_type"] != "java":
+        pytest.skip()
+    ns = "{http://maven.apache.org/POM/4.0.0}"
+    root = ET.parse(dst / "pom.xml").getroot()
+    compiler = root.find(
+        f"{ns}build/{ns}pluginManagement/{ns}plugins/{ns}plugin[{ns}artifactId='maven-compiler-plugin']"
+    )
+    base_args = [a.text for a in compiler.findall(f"{ns}configuration/{ns}compilerArgs/{ns}arg")]
+    base = next(a for a in base_args if "-Xplugin:ErrorProne" in a)
+    for flag in (
+        "-Xep:NullAway:ERROR",
+        "-XepOpt:NullAway:JSpecifyMode=true",
+        "-XepOpt:NullAway:OnlyNullMarked=true",
+        "-XepOpt:NullAway:CheckOptionalEmptiness=true",
+        "-XepOpt:NullAway:AcknowledgeRestrictiveAnnotations=true",
+        "-XepOpt:NullAway:HandleTestAssertionLibraries=true",
+    ):
+        assert flag in base, flag
+    assert "NullAway:OFF" not in base
+
     main_args = []
-    for execution in compiler_plugin.findall(f"{ns}executions/{ns}execution"):
-        if execution.findtext(f"{ns}id") == "default-compile":
+    for execution in compiler.findall(f"{ns}executions/{ns}execution"):
+        exec_id = execution.findtext(f"{ns}id")
+        if exec_id == "default-compile":
             main_args = [a.text for a in execution.findall(f"{ns}configuration/{ns}compilerArgs/{ns}arg")]
-    assert any("JSpecifyMode=true" in a for a in main_args)
+        if exec_id in {"default-testCompile", "test-whitebox-compile", "test-integration-compile"}:
+            assert execution.find(f"{ns}configuration/{ns}compilerArgs") is None, exec_id
+    main = next(a for a in main_args if "-Xplugin:ErrorProne" in a)
+    assert "-Xep:NullAway:ERROR" in main
+    assert "-XepOpt:NullAway:JSpecifyMode=true" in main
+
+    for rel in (
+        "module/sample/src/test/java/module-info.java",
+        "module/sample-test/src/test/java/module-info.java",
+    ):
+        text = (dst / rel).read_text()
+        assert "@NullMarked module" in text
+        assert "requires static org.jspecify;" in text
+    test_pom = ET.parse(dst / "module/sample-test/pom.xml").getroot()
+    deps = {d.findtext(f"{ns}artifactId"): d for d in test_pom.findall(f"{ns}dependencies/{ns}dependency")}
+    assert deps["jspecify"].findtext(f"{ns}scope") == "provided"
 
 
 def test_java_publishes_fixtures_module(generated):
