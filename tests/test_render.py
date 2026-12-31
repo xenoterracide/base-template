@@ -652,10 +652,14 @@ def test_java_nullaway_checks_tests(generated):
         "-XepOpt:NullAway:OnlyNullMarked=true",
         "-XepOpt:NullAway:CheckOptionalEmptiness=true",
         "-XepOpt:NullAway:AcknowledgeRestrictiveAnnotations=true",
+        "-XepOpt:NullAway:JSpecifyJDKModels=true",
+        "-XepOpt:NullAway:HandleWildcardGenerics=true",
         "-XepOpt:NullAway:HandleTestAssertionLibraries=true",
     ):
         assert flag in base, flag
     assert "NullAway:OFF" not in base
+    assert "JSpecifyExperimental" not in base
+    assert "WarnOnGenericInferenceFailure" not in base
 
     main_args = []
     for execution in compiler.findall(f"{ns}executions/{ns}execution"):
@@ -665,8 +669,15 @@ def test_java_nullaway_checks_tests(generated):
         if exec_id in {"default-testCompile", "test-whitebox-compile", "test-integration-compile"}:
             assert execution.find(f"{ns}configuration/{ns}compilerArgs") is None, exec_id
     main = next(a for a in main_args if "-Xplugin:ErrorProne" in a)
-    assert "-Xep:NullAway:ERROR" in main
-    assert "-XepOpt:NullAway:JSpecifyMode=true" in main
+    for flag in (
+        "-Xep:NullAway:ERROR",
+        "-XepOpt:NullAway:JSpecifyMode=true",
+        "-XepOpt:NullAway:JSpecifyJDKModels=true",
+        "-XepOpt:NullAway:HandleWildcardGenerics=true",
+    ):
+        assert flag in main, flag
+    assert "JSpecifyExperimental" not in main
+    assert "WarnOnGenericInferenceFailure" not in main
 
     for rel in (
         "module/sample/src/test/java/module-info.java",

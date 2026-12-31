@@ -18,8 +18,8 @@ check test code.
 
 ## Rule
 
-Every test compilation runs NullAway with JSpecify mode. Test modules carry
-`@NullMarked`, so NullAway checks their sources.
+Every Java compilation runs NullAway with JSpecify mode. Test modules
+carry `@NullMarked`, so NullAway checks their sources.
 
 ## Decisions
 
@@ -35,14 +35,17 @@ Every test compilation runs NullAway with JSpecify mode. Test modules carry
   dependency to the consumer test module POM.
 - Leave whitebox tests unmarked. They share the main package, whose
   `package-info.java` is `@NullMarked`.
-- Keep JSpecify experimental features off. They remain opt-in in NullAway
-  and add new diagnostics.
+- Enable `JSpecifyJDKModels` and `HandleWildcardGenerics` to close
+  inference gaps in JDK APIs and wildcard types.
+- Leave `WarnOnGenericInferenceFailure` off. It is a diagnostic aid and
+  can flag valid code.
 
 ## Consumer Impact
 
-Consumers can see new NullAway errors in test sources after an update.
-Nullable dereferences that compiled before now fail. Fix each with a null
-check, a JUnit assertion, or an AssertJ assertion.
+Consumers can see new NullAway errors in main and test sources after an
+update. Nullable dereferences that compiled before now fail. The JDK
+models flag unguarded nullable JDK results. Fix each with a null check, a
+JUnit assertion, or an AssertJ assertion.
 
 ## Verification
 
