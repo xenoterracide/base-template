@@ -659,8 +659,11 @@ def test_java_nullaway_checks_tests(generated):
 
     main_args = []
     for execution in compiler.findall(f"{ns}executions/{ns}execution"):
-        if execution.findtext(f"{ns}id") == "default-compile":
+        exec_id = execution.findtext(f"{ns}id")
+        if exec_id == "default-compile":
             main_args = [a.text for a in execution.findall(f"{ns}configuration/{ns}compilerArgs/{ns}arg")]
+        if exec_id in {"default-testCompile", "test-whitebox-compile", "test-integration-compile"}:
+            assert execution.find(f"{ns}configuration/{ns}compilerArgs") is None, exec_id
     main = next(a for a in main_args if "-Xplugin:ErrorProne" in a)
     assert "-Xep:NullAway:ERROR" in main
     assert "-XepOpt:NullAway:JSpecifyMode=true" in main

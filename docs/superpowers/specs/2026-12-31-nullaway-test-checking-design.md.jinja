@@ -33,12 +33,18 @@ Every test compilation runs NullAway with JSpecify mode. Test modules carry
 - Enable `HandleTestAssertionLibraries`. NullAway uses AssertJ assertions to
   narrow nullness. JUnit `assertNotNull` already has a built-in model.
 - Mark both test modules `@NullMarked` in `module-info.java`. Add
-  `requires static org.jspecify;` and the provided JSpecify dependency to the
-  consumer test module.
+  `requires static org.jspecify;` to both. Add the provided JSpecify
+  dependency to the consumer test module POM.
 - Leave whitebox tests unmarked. They share the main package, whose
   `package-info.java` is `@NullMarked`.
 - Keep JSpecify experimental features off. They remain opt-in in NullAway
   and add new diagnostics.
+
+## Consumer Impact
+
+Consumers can see new NullAway errors in test sources after an update.
+Nullable dereferences that compiled before now fail. Fix each with a null
+check, a JUnit assertion, or an AssertJ assertion.
 
 ## Verification
 
